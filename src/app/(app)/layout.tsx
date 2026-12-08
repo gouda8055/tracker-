@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Sidebar } from "@/components/shell/sidebar";
 import { BottomNav } from "@/components/shell/bottom-nav";
+import { SearchButton, SearchDialog } from "@/features/search/search-dialog";
 
 /**
  * The frame around every main page:
@@ -18,16 +19,18 @@ export default function AppLayout({ children }: LayoutProps<"/">) {
       </a>
       <Sidebar />
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-30 flex h-14 items-center border-b border-line bg-paper/95 px-4 pt-[env(safe-area-inset-top)] backdrop-blur md:hidden">
+        <header className="sticky top-0 z-30 flex h-14 items-center justify-between border-b border-line bg-paper/95 px-4 pt-[env(safe-area-inset-top)] backdrop-blur md:hidden">
           <Link href="/" className="font-heading text-xl font-semibold text-ink">
             Tracker
           </Link>
+          <SearchButton compact />
         </header>
         <main id="main" className="mx-auto w-full max-w-5xl flex-1 px-4 pt-6 pb-28 md:px-8 md:pt-10 md:pb-12">
           {children}
         </main>
       </div>
       <BottomNav />
+      <SearchDialog />
     </div>
   );
 }

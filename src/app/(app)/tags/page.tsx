@@ -1,8 +1,13 @@
-import { Tags } from "lucide-react";
-import { ComingSoon } from "@/components/coming-soon";
+import { Suspense } from "react";
+import { Loading } from "@/components/bits";
+import { TagsPage } from "@/features/search/tags-page";
 
 export const metadata = { title: "Tags" };
 
 export default function Page() {
-  return <ComingSoon title="Tags" description="Labels you can put on anything." icon={Tags} step={7} />;
+  return (
+    <Suspense fallback={<Loading />}>
+      <TagsPage />
+    </Suspense>
+  );
 }

@@ -6,6 +6,7 @@ import { usePathname } from "next/navigation";
 import { Plus } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { QuickAddSheet } from "./quick-add-sheet";
+import { SearchButton } from "@/features/search/search-dialog";
 import { isActive, moreNav, primaryNav, type NavItem } from "./nav-items";
 
 /** Desktop-only left sidebar. Hidden on phones (below md). */
@@ -27,6 +28,8 @@ export function Sidebar() {
         <Plus className="size-5" aria-hidden />
         Add
       </button>
+
+      <SearchButton />
 
       <nav aria-label="Main" className="flex flex-1 flex-col gap-6">
         <NavList items={primaryNav} pathname={pathname} />

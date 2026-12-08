@@ -1,0 +1,254 @@
+"use client";
+
+import Link from "next/link";
+import {
+  AlarmClock,
+  ArrowDownRight,
+  ArrowRight,
+  ArrowUpRight,
+  CalendarDays,
+  CalendarClock,
+  CalendarCheck,
+  DatabaseBackup,
+  FolderKanban,
+  History,
+  Minus,
+  Sparkles,
+  UserPlus,
+} from "lucide-react";
+import { PageHeader } from "@/components/page-header";
+import { Card, ErrorBox, Loading, Money, Pill } from "@/components/bits";
+import { BudgetBar } from "@/components/budget-bar";
+import { buttonVariants } from "@/components/ui/button";
+import { supabase } from "@/lib/supabase/client";
+import { must, useData } from "@/lib/use-data";
+import { selectAllPages, totalsByProject } from "@/lib/db";
+import { budgetState } from "@/lib/budget";
+import { lastMonth, thisMonth } from "@/lib/dates";
+import { formatDate, todayISO } from "@/lib/format";
+import { loadSettings } from "@/lib/settings";
+import type { ActivityEntry, EventRow, Project } from "@/lib/types";
+import { loadFollowUps } from "@/features/contacts/follow-ups";
+import { SpendByProjectChart } from "./spend-chart";
+
+async function sumRange(from: string, to: string) {
+  const rows = await selectAllPages<{ amount_inr: number; project_id: string | null }>((a, b) =>
+    supabase().from("expenses").select("amount_inr,project_id").gte("date", from).lte("date", to).order("id").range(a, b),
+  );
+  return rows;
+}
+
+export function Dashboard() {
+  const month = thisMonth();
+  const prev = lastMonth();
+  const today = todayISO();
+
+  const { data, loading, error } = useData(async () => {
+    const db = supabase();
+    const [thisRows, lastRows, projectsRes, spentAll, settings, queue, eventsRes, contactsRes, activityRes, anyData] =
+      await Promise.all([
+        sumRange(month.from, month.to),
+        sumRange(prev.from, prev.to),
+        db.from("projects").select("*").order("name"),
+        totalsByProject("expenses"),
+        loadSettings(),
+        loadFollowUps(),
+        db.from("events").select("*").gte("start_date", today).order("start_date").limit(3),
+        db.from("contacts").select("id", { count: "exact", head: true }).gte("created_at", `${month.from}T00:00:00+05:30`),
+        db.from("activity_log").select("*").order("created_at", { ascending: false }).limit(8),
+        db.from("projects").select("id", { count: "exact", head: true }),
+      ]);
+    const projects = must(projectsRes) as Project[];
+    const sum = (rows: { amount_inr: number }[]) => rows.reduce((t, r) => t + Number(r.amount_inr), 0);
+
+    // Spend this month per project
+    const perProject = new Map<string, number>();
+    for (const r of thisRows) {
+      const key = r.project_id ?? "none";
+      perProject.set(key, (perProject.get(key) ?? 0) + Number(r.amount_inr));
+    }
+    const chart = [...perProject.entries()]
+      .map(([id, spent]) => ({ id, spent, name: id === "none" ? "No project" : (projects.find((p) => p.id === id)?.name ?? "Unknown") }))
+      .sort((a, b) => b.spent - a.spent);
+
+    const warnings = projects
+      .filter((p) => p.status !== "Done" && p.budget_inr)
+      .map((p) => ({ project: p, spent: spentAll.get(p.id) ?? 0 }))
+      .filter(({ project, spent }) => budgetState(spent, project.budget_inr, settings.budget_warn_pct).tone !== "ok")
+      .sort((a, b) => b.spent / Number(b.project.budget_inr) - a.spent / Number(a.project.budget_inr));
+
+    const backupDue =
+      !settings.last_backup_at ||
+      Date.now() - new Date(settings.last_backup_at).getTime() > settings.backup_reminder_days * 86400000;
+
+    return {
+      thisTotal: sum(thisRows),
+      lastTotal: sum(lastRows),
+      chart,
+      warnings,
+      warnPct: settings.budget_warn_pct,
+      queue,
+      events: must(eventsRes) as EventRow[],
+      newContacts: contactsRes.count ?? 0,
+      activity: must(activityRes) as ActivityEntry[],
+      backupDue,
+      lastBackup: settings.last_backup_at,
+      isEmpty: (anyData.count ?? 0) === 0 && thisRows.length === 0 && (activityRes.data ?? []).length === 0,
+    };
+  }, []);
+
+  return (
+    <>
+      <PageHeader title="Dashboard" description={`${month.label} · ${formatDate(today)}`} />
+      {loading && <Loading />}
+      {error && <ErrorBox message={error} />}
+      {data && (
+        <div className="grid gap-4">
+          {data.backupDue && !data.isEmpty && (
+            <div role="status" className="flex flex-wrap items-center gap-3 rounded-lg border border-amber bg-amber/10 p-4">
+              <DatabaseBackup className="size-5 text-amber-ink" aria-hidden />
+              <p className="flex-1">
+                <strong>Time for a backup.</strong>{" "}
+                {data.lastBackup ? `Your last backup was on ${formatDate(data.lastBackup)}.` : "You haven't made a backup yet."}
+              </p>
+              <Link href="/settings#backup" className={buttonVariants({ variant: "outline" })}>
+                Back up now
+              </Link>
+            </div>
+          )}
+
+          {data.isEmpty && (
+            <Card className="border-terracotta/40">
+              <h2 className="flex items-center gap-2 text-lg font-semibold">
+                <Sparkles className="size-5 text-terracotta-ink" aria-hidden /> Welcome! Let&apos;s get started
+              </h2>
+              <p className="mt-1 text-muted-foreground">
+                Add a project first, then record expenses against it. Want to look around first? Load sample data in
+                Settings (you can remove it with one tap).
+              </p>
+              <div className="mt-3 flex flex-wrap gap-2">
+                <Link href="/projects/new" className={buttonVariants()}>Add a project</Link>
+                <Link href="/settings#sample" className={buttonVariants({ variant: "outline" })}>Load sample data</Link>
+              </div>
+            </Card>
+          )}
+
+          <div className="grid gap-4 md:grid-cols-3">
+            <SpendTile thisTotal={data.thisTotal} lastTotal={data.lastTotal} from={month.from} to={month.to} />
+            <Link href="/contacts?tab=followups" className="rounded-lg border border-line bg-card p-4 hover:border-terracotta/50 md:p-5">
+              <p className="text-sm text-muted-foreground">Follow-ups this week</p>
+              <div className="mt-2 flex flex-wrap gap-2">
+                <Pill tone="bad" icon={AlarmClock}>{data.queue.overdue.length} overdue</Pill>
+                <Pill tone="warn" icon={CalendarClock}>{data.queue.today.length} today</Pill>
+                <Pill tone="neutral" icon={CalendarCheck}>{data.queue.thisWeek.length} later</Pill>
+              </div>
+              {[...data.queue.overdue, ...data.queue.today].slice(0, 2).map((c) => (
+                <p key={c.id} className="mt-2 truncate text-sm">
+                  {c.full_name}
+                  {c.next_step ? <span className="text-muted-foreground"> · {c.next_step}</span> : null}
+                </p>
+              ))}
+            </Link>
+            <Link href="/contacts" className="rounded-lg border border-line bg-card p-4 hover:border-terracotta/50 md:p-5">
+              <p className="text-sm text-muted-foreground">Contacts collected this month</p>
+              <p className="mt-1 flex items-center gap-2 font-heading text-3xl font-semibold">
+                <UserPlus className="size-6 text-terracotta-ink" aria-hidden /> {data.newContacts}
+              </p>
+            </Link>
+          </div>
+
+          <div className="grid gap-4 lg:grid-cols-3">
+            <Card
+              className="lg:col-span-2"
+              title="Spend by project this month"
+              action={<Link className="text-sm text-terracotta-ink underline" href={`/money?from=${month.from}&to=${month.to}`}>See expenses</Link>}
+            >
+              {data.chart.length ? (
+                <SpendByProjectChart data={data.chart} month={month} />
+              ) : (
+                <p className="text-muted-foreground">No expenses this month yet.</p>
+              )}
+            </Card>
+            <Card title="Budget warnings" action={<Link className="text-sm text-terracotta-ink underline" href="/projects">All projects</Link>}>
+              {data.warnings.length ? (
+                <ul className="grid gap-4">
+                  {data.warnings.slice(0, 4).map(({ project, spent }) => (
+                    <li key={project.id}>
+                      <Link href={`/projects/${project.id}`} className="block rounded hover:bg-muted">
+                        <p className="mb-1 font-medium">{project.name}</p>
+                        <BudgetBar spent={spent} budget={project.budget_inr} warnPct={data.warnPct} compact />
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="flex items-center gap-2 text-muted-foreground">
+                  <FolderKanban className="size-4" aria-hidden /> All projects are within budget.
+                </p>
+              )}
+            </Card>
+          </div>
+
+          <div className="grid gap-4 lg:grid-cols-2">
+            <Card title="Next events" action={<Link className="text-sm text-terracotta-ink underline" href="/events">All events</Link>}>
+              {data.events.length ? (
+                <ul className="divide-y divide-line">
+                  {data.events.map((e) => (
+                    <li key={e.id}>
+                      <Link href={`/events/${e.id}`} className="flex min-h-12 items-center gap-3 py-2 hover:bg-muted">
+                        <CalendarDays className="size-5 text-muted-foreground" aria-hidden />
+                        <span className="flex-1 font-medium">{e.name}</span>
+                        <span className="text-sm text-muted-foreground">{formatDate(e.start_date)}</span>
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="text-muted-foreground">No upcoming events. <Link className="underline" href="/events/new">Add one</Link>.</p>
+              )}
+            </Card>
+            <Card title="Recent activity">
+              {data.activity.length ? (
+                <ul className="grid gap-2">
+                  {data.activity.map((a) => (
+                    <li key={a.id} className="flex gap-3 text-sm">
+                      <History className="mt-0.5 size-4 shrink-0 text-muted-foreground" aria-hidden />
+                      <span className="flex-1">{a.summary}</span>
+                      <span className="whitespace-nowrap text-muted-foreground">{formatDate(a.created_at)}</span>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="text-muted-foreground">Things you add or change will be listed here.</p>
+              )}
+            </Card>
+          </div>
+        </div>
+      )}
+    </>
+  );
+}
+
+function SpendTile({ thisTotal, lastTotal, from, to }: { thisTotal: number; lastTotal: number; from: string; to: string }) {
+  const diff = thisTotal - lastTotal;
+  const pct = lastTotal > 0 ? Math.round((diff / lastTotal) * 100) : null;
+  const Icon = diff > 0 ? ArrowUpRight : diff < 0 ? ArrowDownRight : Minus;
+  const words =
+    lastTotal === 0
+      ? "Nothing spent last month"
+      : diff === 0
+        ? "Same as last month"
+        : `${Math.abs(pct ?? 0)}% ${diff > 0 ? "more" : "less"} than last month`;
+  return (
+    <Link href={`/money?from=${from}&to=${to}`} className="rounded-lg border border-line bg-card p-4 hover:border-terracotta/50 md:p-5">
+      <p className="text-sm text-muted-foreground">Spent this month</p>
+      <p className="mt-1 font-heading text-3xl font-semibold">
+        <Money value={thisTotal} />
+      </p>
+      <p className="mt-1 flex items-center gap-1 text-sm text-muted-foreground">
+        <Icon className="size-4" aria-hidden /> {words} (<Money value={lastTotal} />)
+        <ArrowRight className="ml-auto size-4" aria-hidden />
+      </p>
+    </Link>
+  );
+}
