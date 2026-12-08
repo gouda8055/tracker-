@@ -1,8 +1,13 @@
-import { FolderKanban } from "lucide-react";
-import { ComingSoon } from "@/components/coming-soon";
+import { Suspense } from "react";
+import { Loading } from "@/components/bits";
+import { ProjectList } from "@/features/projects/project-list";
 
 export const metadata = { title: "Projects" };
 
 export default function Page() {
-  return <ComingSoon title="Projects" description="Each project's budget and spending." icon={FolderKanban} step={3} />;
+  return (
+    <Suspense fallback={<Loading />}>
+      <ProjectList />
+    </Suspense>
+  );
 }

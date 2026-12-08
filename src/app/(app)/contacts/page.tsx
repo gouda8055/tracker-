@@ -1,8 +1,13 @@
-import { Contact } from "lucide-react";
-import { ComingSoon } from "@/components/coming-soon";
+import { Suspense } from "react";
+import { Loading } from "@/components/bits";
+import { ContactsPage } from "@/features/contacts/contacts-page";
 
 export const metadata = { title: "Contacts" };
 
 export default function Page() {
-  return <ComingSoon title="Contacts" description="People you met and who to follow up with." icon={Contact} step={5} />;
+  return (
+    <Suspense fallback={<Loading />}>
+      <ContactsPage />
+    </Suspense>
+  );
 }

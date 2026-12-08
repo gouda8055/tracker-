@@ -1,8 +1,13 @@
-import { IndianRupee } from "lucide-react";
-import { ComingSoon } from "@/components/coming-soon";
+import { Suspense } from "react";
+import { Loading } from "@/components/bits";
+import { MoneyPage } from "@/features/money/money-page";
 
 export const metadata = { title: "Money" };
 
 export default function Page() {
-  return <ComingSoon title="Money" description="Expenses and income for your projects." icon={IndianRupee} step={3} />;
+  return (
+    <Suspense fallback={<Loading />}>
+      <MoneyPage />
+    </Suspense>
+  );
 }

@@ -181,3 +181,33 @@ export async function fetchAll<T>(table: TableName, onlySample?: boolean): Promi
   }
   return all;
 }
+
+/**
+ * Runs a query page by page and returns every row (Supabase sends at most 1000 at a time).
+ * Pass a function that builds the query for a given range.
+ */
+export async function selectAllPages<T>(
+  build: (from: number, to: number) => PromiseLike<{ data: T[] | null; error: { message: string } | null }>,
+): Promise<T[]> {
+  const pageSize = 1000;
+  const all: T[] = [];
+  for (let from = 0; ; from += pageSize) {
+    const { data, error } = await build(from, from + pageSize - 1);
+    if (error) throw new Error(error.message);
+    all.push(...(data ?? []));
+    if (!data || data.length < pageSize) break;
+  }
+  return all;
+}
+
+/** Adds up amount_inr per project: Map(project_id → total). */
+export async function totalsByProject(table: "expenses" | "incomes"): Promise<Map<string, number>> {
+  const rows = await selectAllPages<{ project_id: string | null; amount_inr: number }>((from, to) =>
+    supabase().from(table).select("project_id,amount_inr").not("project_id", "is", null).order("id").range(from, to),
+  );
+  const totals = new Map<string, number>();
+  for (const r of rows) {
+    if (r.project_id) totals.set(r.project_id, (totals.get(r.project_id) ?? 0) + Number(r.amount_inr));
+  }
+  return totals;
+}

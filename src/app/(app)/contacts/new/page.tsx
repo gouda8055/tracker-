@@ -1,8 +1,13 @@
-import { UserPlus } from "lucide-react";
-import { ComingSoon } from "@/components/coming-soon";
+import { Suspense } from "react";
+import { Loading } from "@/components/bits";
+import { ContactEditor } from "@/features/contacts/contact-editor";
 
 export const metadata = { title: "Add contact" };
 
 export default function Page() {
-  return <ComingSoon title="Add contact" description="Type in a person's details." icon={UserPlus} step={5} />;
+  return (
+    <Suspense fallback={<Loading />}>
+      <ContactEditor />
+    </Suspense>
+  );
 }

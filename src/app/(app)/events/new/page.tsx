@@ -1,8 +1,13 @@
-import { CalendarPlus } from "lucide-react";
-import { ComingSoon } from "@/components/coming-soon";
+import { Suspense } from "react";
+import { Loading } from "@/components/bits";
+import { EventEditor } from "@/features/events/event-editor";
 
 export const metadata = { title: "Add event" };
 
 export default function Page() {
-  return <ComingSoon title="Add event" description="Something you will attend." icon={CalendarPlus} step={4} />;
+  return (
+    <Suspense fallback={<Loading />}>
+      <EventEditor />
+    </Suspense>
+  );
 }

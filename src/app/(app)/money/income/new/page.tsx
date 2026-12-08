@@ -1,8 +1,13 @@
-import { HandCoins } from "lucide-react";
-import { ComingSoon } from "@/components/coming-soon";
+import { Suspense } from "react";
+import { Loading } from "@/components/bits";
+import { IncomeEditor } from "@/features/money/editors";
 
 export const metadata = { title: "Add income" };
 
 export default function Page() {
-  return <ComingSoon title="Add income" description="Record money you received." icon={HandCoins} step={3} />;
+  return (
+    <Suspense fallback={<Loading />}>
+      <IncomeEditor />
+    </Suspense>
+  );
 }
