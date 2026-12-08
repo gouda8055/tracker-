@@ -3,7 +3,8 @@
 import Link from "next/link";
 import { useState } from "react";
 import { useParams, useRouter } from "next/navigation";
-import { BellRing, Check, Lightbulb, ListChecks, Pencil, Plus, Trash2, Trophy, UserPlus, X } from "lucide-react";
+import { BellRing, Check, Lightbulb, ListChecks, Pencil, Plus, Trash2, Trophy, ScanLine,
+  UserPlus, X } from "lucide-react";
 import { toast } from "sonner";
 import { PageHeader } from "@/components/page-header";
 import { Card, Detail, ErrorBox, Loading, Money, Pill, SampleBadge } from "@/components/bits";
@@ -150,9 +151,14 @@ export function EventDetail() {
       <section className="mt-8">
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
           <h2 className="text-xl font-semibold">People met ({data.people.length})</h2>
-          <Link href={`/contacts/new?event=${event.id}`} className={buttonVariants({ variant: "outline" })}>
-            <UserPlus aria-hidden /> Add person
-          </Link>
+          <div className="flex flex-wrap gap-2">
+            <Link href={`/contacts/scan?event=${event.id}`} className={buttonVariants({ variant: "outline" })}>
+              <ScanLine aria-hidden /> Scan card
+            </Link>
+            <Link href={`/contacts/new?event=${event.id}`} className={buttonVariants({ variant: "outline" })}>
+              <UserPlus aria-hidden /> Add person
+            </Link>
+          </div>
         </div>
         {data.people.length ? (
           <ul className="divide-y divide-line rounded-lg border border-line bg-card">
