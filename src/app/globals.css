@@ -1,0 +1,99 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+
+@custom-variant dark (&:is(.dark *));
+
+/*
+  DESIGN TOKENS — "warm editorial".
+  Use these names in components (bg-paper, text-ink, bg-terracotta, text-sage-ink …).
+  The "-ink" versions are darker shades of the same colour, used for TEXT so it
+  passes WCAG AA contrast (4.5:1) on the paper/card backgrounds. The plain versions
+  are for fills, bars, icons and borders.
+*/
+@theme inline {
+  /* Brand palette */
+  --color-paper: #f7f2ea;
+  --color-card: #fffdf8;
+  --color-line: #e6ded1;
+  --color-ink: #1f1b16;
+  --color-terracotta: #b5552b;
+  --color-terracotta-ink: #9a4522;
+  --color-sage: #5e7a55;
+  --color-sage-ink: #4a6343;
+  --color-amber: #c98a1b;
+  --color-amber-ink: #8a5a0a;
+  --color-brick: #a33a2a;
+
+  /* shadcn/ui names, mapped onto the palette above */
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+
+  /* Fonts (loaded in src/app/layout.tsx) */
+  --font-sans: var(--font-inter);
+  --font-heading: var(--font-fraunces);
+
+  /* 12px cards = rounded-lg */
+  --radius-sm: calc(var(--radius) * 0.5);
+  --radius-md: calc(var(--radius) * 0.75);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.33);
+  --radius-2xl: calc(var(--radius) * 1.66);
+}
+
+:root {
+  --radius: 0.75rem;
+  --background: #f7f2ea; /* paper */
+  --foreground: #1f1b16; /* ink */
+  --card-foreground: #1f1b16;
+  --popover: #fffdf8;
+  --popover-foreground: #1f1b16;
+  --primary: #b5552b; /* terracotta */
+  --primary-foreground: #ffffff;
+  --secondary: #efe7da;
+  --secondary-foreground: #1f1b16;
+  --muted: #efe7da; /* soft hover / chip background */
+  --muted-foreground: #6b6258; /* muted text */
+  --accent: #efe7da;
+  --accent-foreground: #1f1b16;
+  --destructive: #a33a2a; /* brick */
+  --border: #e6ded1;
+  --input: #d6ccbc;
+  --ring: #b5552b;
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  body {
+    @apply bg-background text-foreground;
+  }
+  html {
+    @apply font-sans;
+  }
+  h1,
+  h2,
+  h3 {
+    @apply font-heading tracking-tight;
+  }
+  /* Money and other numbers line up in columns */
+  .tabular {
+    font-variant-numeric: tabular-nums;
+  }
+}
