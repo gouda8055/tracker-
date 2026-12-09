@@ -41,6 +41,72 @@ npm start
 
 Then open http://localhost:3000 again.
 
+## Put it online (Vercel + Supabase), step by step
+
+Everything below is free. Do it once.
+
+### 1. Supabase (the database) — already created
+
+The project is called **tracker**. Its tables and security rules are in
+`supabase/migrations/` and have already been applied.
+
+1. Open https://supabase.com/dashboard → project **tracker**.
+2. **Project Settings → API Keys**: copy the **Project URL** and the **publishable** key
+   (starts with `sb_publishable_`). Never use the *secret* key in this app.
+
+### 2. Vercel (the website)
+
+1. https://vercel.com → **Add New… → Project** → import the GitHub repo `gouda8055/tracker-`.
+2. Before clicking Deploy, open **Environment Variables** and add both:
+
+   | Name | Value |
+   | --- | --- |
+   | `NEXT_PUBLIC_SUPABASE_URL` | your Project URL |
+   | `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | your publishable key |
+
+3. Click **Deploy**. When it finishes, copy your site address (like `https://tracker-xyz.vercel.app`).
+   If you add the variables after deploying, use **Deployments → ⋯ → Redeploy**.
+
+### 3. Tell Supabase where your site is (so login links work)
+
+Supabase → **Authentication → URL Configuration**:
+
+- **Site URL**: your Vercel address.
+- **Redirect URLs**: add `https://YOUR-SITE.vercel.app/**` and `http://localhost:3000/**`.
+
+Optional but handy: **Authentication → Emails → Magic Link** — add the line
+`Your code: {{ .Token }}` to the email, so you can type the 6-digit code instead of tapping the link
+(useful when the email opens on a different device).
+
+### 4. Sign in once, then lock the door
+
+1. Open your site, enter your email, tap the link (or type the code).
+2. Supabase → **Authentication → Sign In / Providers** → turn **off** “Allow new users to sign up”.
+   Now nobody else can create an account on your tracker.
+
+### 5. Keep the free database awake
+
+Supabase pauses free projects after about a week of no use. A small GitHub job
+(`.github/workflows/keep-alive.yml`) reads one row every 3 days to prevent that.
+
+1. GitHub repo → **Settings → Secrets and variables → Actions → New repository secret**.
+2. Add `SUPABASE_URL` (Project URL) and `SUPABASE_PUBLISHABLE_KEY` (publishable key).
+3. **Actions** tab → **Keep Supabase awake** → **Run workflow** to test it. A green tick = working.
+
+### 6. Install on your phone
+
+Open the site in Chrome on Android → menu **⋮ → Add to Home screen / Install app**.
+After that, in PhonePe open a payment → **Share** → choose **Tracker** to scan the screenshot.
+
+## Tests
+
+```bash
+npm test
+```
+
+Runs the checks for the card reader, payment screenshot reader and spreadsheet import
+(all with made-up text).
+
 ## Where things live
 
 | Folder | What it holds |
@@ -49,4 +115,8 @@ Then open http://localhost:3000 again.
 | `src/components/shell/` | Sidebar, bottom bar and the "+" menu |
 | `src/components/ui/` | Basic building blocks (buttons, sheets) from shadcn/ui |
 | `src/lib/format.ts` | How money (₹1,25,000) and dates (08 Dec 2026) are shown |
-| `public/sw.js` | Service worker: install-as-app + offline page |
+| `public/sw.js` | Service worker: install-as-app, offline page, Android share |
+| `src/lib/ocr/` | On-phone text reading: card and payment-screenshot parsers (+ tests) |
+| `src/features/` | The screens: money, projects, events, contacts, scan, search, settings |
+| `supabase/migrations/` | Database tables and security rules |
+| `scripts/copy-tesseract.mjs` | Copies the text-reading engine into `public/tesseract` on install |
