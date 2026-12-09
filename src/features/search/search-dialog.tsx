@@ -47,6 +47,7 @@ export function SearchDialog() {
   const [busy, setBusy] = useState(false);
   const [active, setActive] = useState(0);
   const listRef = useRef<HTMLUListElement>(null);
+  const shown = query.trim() ? results : [];
 
   // Keyboard shortcut + "open" requests from buttons
   useEffect(() => {
@@ -68,12 +69,8 @@ export function SearchDialog() {
   // Search as you type (after a short pause)
   useEffect(() => {
     const q = query.trim();
-    if (!q) {
-      setResults([]);
-      return;
-    }
+    if (!q) return;
     let cancelled = false;
-    setBusy(true);
     const timer = setTimeout(async () => {
       const { data } = await supabase().rpc("search_all", { p_query: q });
       if (!cancelled) {
@@ -95,16 +92,16 @@ export function SearchDialog() {
   }
 
   function onKeyDown(e: React.KeyboardEvent) {
-    if (!results.length) return;
+    if (!shown.length) return;
     if (e.key === "ArrowDown") {
       e.preventDefault();
-      setActive((a) => Math.min(a + 1, results.length - 1));
+      setActive((a) => Math.min(a + 1, shown.length - 1));
     } else if (e.key === "ArrowUp") {
       e.preventDefault();
       setActive((a) => Math.max(a - 1, 0));
     } else if (e.key === "Enter") {
       e.preventDefault();
-      go(results[active]);
+      go(shown[active]);
     }
   }
 
@@ -121,21 +118,24 @@ export function SearchDialog() {
           <input
             autoFocus
             value={query}
-            onChange={(e) => setQuery(e.target.value)}
+            onChange={(e) => {
+              setQuery(e.target.value);
+              setBusy(e.target.value.trim().length > 0);
+            }}
             onKeyDown={onKeyDown}
             placeholder="Search projects, expenses, events, people, notes, tags…"
             aria-label="Search"
             role="combobox"
-            aria-expanded={results.length > 0}
+            aria-expanded={shown.length > 0}
             aria-controls="search-results"
-            aria-activedescendant={results.length ? `search-result-${active}` : undefined}
+            aria-activedescendant={shown.length ? `search-result-${active}` : undefined}
             className="h-14 flex-1 bg-transparent text-base outline-none"
           />
           {busy && <Loader2 className="size-4 animate-spin text-muted-foreground" aria-label="Searching" />}
           <kbd className="hidden rounded border border-line px-1.5 text-xs text-muted-foreground sm:block">Esc</kbd>
         </div>
         <ul id="search-results" role="listbox" ref={listRef} className="max-h-[60dvh] overflow-y-auto p-2">
-          {query.trim() && !busy && results.length === 0 && (
+          {query.trim() && !busy && shown.length === 0 && (
             <li className="p-4 text-center text-muted-foreground">No matches for “{query.trim()}”.</li>
           )}
           {!query.trim() && (
@@ -143,7 +143,7 @@ export function SearchDialog() {
               Type a name, company, vendor, place, transaction ID or tag. Tip: press Ctrl+K (⌘K on Mac) anywhere.
             </li>
           )}
-          {results.map((r, i) => {
+          {shown.map((r, i) => {
             const kind = KIND[r.entity_type];
             const Icon = kind.icon;
             return (

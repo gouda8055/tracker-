@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState, useSyncExternalStore } from "react";
 import { useRouter } from "next/navigation";
 import { MailCheck, TriangleAlert } from "lucide-react";
 import { toast } from "sonner";
@@ -17,12 +17,12 @@ export default function LoginPage() {
   const [code, setCode] = useState("");
   const [sent, setSent] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [linkFailed, setLinkFailed] = useState(false);
-
-  useEffect(() => {
-    // ?error=link means an old or already-used sign-in link was opened
-    if (new URLSearchParams(window.location.search).get("error") === "link") setLinkFailed(true);
-  }, []);
+  // ?error=link means an old or already-used sign-in link was opened
+  const linkFailed = useSyncExternalStore(
+    () => () => {},
+    () => new URLSearchParams(window.location.search).get("error") === "link",
+    () => false,
+  );
 
   async function sendLink(e: React.FormEvent) {
     e.preventDefault();

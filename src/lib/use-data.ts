@@ -1,9 +1,10 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 /**
  * Loads data for a page and keeps track of "loading" and "error".
+ * `deps` are the values the loading depends on (e.g. filters): when one changes, it loads again.
  * Call reload() after saving something to show the new data.
  */
 export function useData<T>(load: () => Promise<T>, deps: unknown[] = []) {
@@ -12,12 +13,17 @@ export function useData<T>(load: () => Promise<T>, deps: unknown[] = []) {
   const [error, setError] = useState<string | null>(null);
   const [version, setVersion] = useState(0);
 
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  const stableLoad = useCallback(load, deps);
+  // Always call the newest version of `load`, but only re-run when deps change.
+  const loadRef = useRef(load);
+  useEffect(() => {
+    loadRef.current = load;
+  });
+  const key = JSON.stringify(deps);
 
   useEffect(() => {
     let cancelled = false;
-    stableLoad()
+    loadRef
+      .current()
       .then((result) => {
         if (!cancelled) {
           setData(result);
@@ -33,7 +39,7 @@ export function useData<T>(load: () => Promise<T>, deps: unknown[] = []) {
     return () => {
       cancelled = true;
     };
-  }, [stableLoad, version]);
+  }, [key, version]);
 
   const reload = useCallback(() => setVersion((v) => v + 1), []);
   return { data, loading, error, reload };

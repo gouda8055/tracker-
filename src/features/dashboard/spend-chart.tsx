@@ -14,10 +14,10 @@ export function SpendByProjectChart({ data, month }: { data: ProjectSpend[]; mon
       <div style={{ height }} aria-hidden>
         <ResponsiveContainer width="100%" height="100%">
           <BarChart data={data} layout="vertical" margin={{ top: 4, right: 96, bottom: 4, left: 0 }} barCategoryGap={8}>
-            <CartesianGrid horizontal={false} stroke="#E6DED1" strokeWidth={1} />
+            <CartesianGrid horizontal={false} stroke="var(--border)" strokeWidth={1} />
             <XAxis
               type="number"
-              tick={{ fill: "#6B6258", fontSize: 12 }}
+              tick={{ fill: "var(--muted-foreground)", fontSize: 12 }}
               tickFormatter={(v: number) => (v >= 100000 ? `₹${Math.round(v / 1000)}K` : formatINR(v))}
               axisLine={false}
               tickLine={false}
@@ -26,23 +26,23 @@ export function SpendByProjectChart({ data, month }: { data: ProjectSpend[]; mon
               type="category"
               dataKey="name"
               width={120}
-              tick={{ fill: "#1F1B16", fontSize: 13 }}
+              tick={{ fill: "var(--foreground)", fontSize: 13 }}
               tickFormatter={(v: string) => (v.length > 16 ? `${v.slice(0, 15)}…` : v)}
               axisLine={false}
               tickLine={false}
             />
             <Tooltip
-              cursor={{ fill: "#EFE7DA" }}
+              cursor={{ fill: "var(--secondary)" }}
               formatter={(value) => [formatINR(Number(value)), "Spent"]}
-              contentStyle={{ borderRadius: 12, border: "1px solid #E6DED1", background: "#FFFDF8" }}
-              labelStyle={{ color: "#1F1B16", fontWeight: 600 }}
+              contentStyle={{ borderRadius: 12, border: "1px solid var(--border)", background: "var(--card)" }}
+              labelStyle={{ color: "var(--foreground)", fontWeight: 600 }}
             />
-            <Bar dataKey="spent" fill="#B5552B" barSize={20} radius={[0, 4, 4, 0]} isAnimationActive={false}>
+            <Bar dataKey="spent" fill="var(--primary)" barSize={20} radius={[0, 4, 4, 0]} isAnimationActive={false}>
               <LabelList
                 dataKey="spent"
                 position="right"
                 formatter={(v) => formatINR(Number(v))}
-                style={{ fill: "#1F1B16", fontSize: 12, fontVariantNumeric: "tabular-nums" }}
+                style={{ fill: "var(--foreground)", fontSize: 12, fontVariantNumeric: "tabular-nums" }}
               />
             </Bar>
           </BarChart>

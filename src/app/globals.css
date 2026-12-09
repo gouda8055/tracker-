@@ -60,6 +60,7 @@
   --radius: 0.75rem;
   --background: #f7f2ea; /* paper */
   --foreground: #1f1b16; /* ink */
+  --card: #fffdf8;
   --card-foreground: #1f1b16;
   --popover: #fffdf8;
   --popover-foreground: #1f1b16;

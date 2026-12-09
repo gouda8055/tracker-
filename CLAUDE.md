@@ -65,6 +65,8 @@ and STOP after each build step: say how to test it and wait for "next".
 - Unique (user_id, txn_id) and (user_id, upi_ref) on expenses and incomes.
 
 ## Build plan (stop after each step and wait for "next")
+Status: all 12 steps are built. The owner said "finish all", so steps 2–12 were done in one go.
+From now on, stop after each change again and say how to test it.
 1. Setup: app shell, design tokens, fonts, nav, quick-add sheet, placeholder pages, PWA.
 2. Database + login (Supabase, migrations, RLS, magic link, seed categories).
 3. Projects, expenses, income (budget bar, filters, totals, activity log).
@@ -94,4 +96,9 @@ and STOP after each build step: say how to test it and wait for "next".
   so close sheets/dialogs on link click.
 - shadcn/ui here uses Base UI (@base-ui/react), not Radix; add components with
   `npx shadcn@latest add <name>`.
-- Service worker only caches the offline page and icon — never user data.
+- Service worker only caches the offline page and icon — never user data. Shared screenshots
+  (Android share target) sit briefly in the "share-inbox" cache; /money/scan reads and deletes them.
+- OCR engine files are copied to public/tesseract by `npm install` (scripts/copy-tesseract.mjs);
+  they are gitignored. Never load OCR files from a CDN.
+- Tests: `npm test` (vitest). Parsers live in src/lib/ocr/ and src/features/settings/import-parse.ts.
+- useData(load, deps): deps must be plain values (strings/numbers), they are compared as text.

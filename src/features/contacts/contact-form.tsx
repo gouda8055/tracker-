@@ -46,13 +46,11 @@ export type ContactPrefill = Partial<ContactValues> & { source?: ContactRow["sou
 /** Is there already a contact with this email or one of these phone numbers? */
 export function useContactDuplicates(email: string, phones: string, ignoreId?: string) {
   const [matches, setMatches] = useState<Pick<ContactRow, "id" | "full_name" | "company">[]>([]);
+  const nothingToCheck = !email.trim() && !splitPhones(phones).some((p) => phoneKey(p).length >= 6);
   useEffect(() => {
     const keys = splitPhones(phones).map(phoneKey).filter((k) => k.length >= 6);
     const mail = email.trim().toLowerCase();
-    if (!mail && !keys.length) {
-      setMatches([]);
-      return;
-    }
+    if (!mail && !keys.length) return;
     let cancelled = false;
     const timer = setTimeout(async () => {
       const { data } = await supabase().from("contacts").select("id,full_name,company,email,phones");
@@ -69,7 +67,7 @@ export function useContactDuplicates(email: string, phones: string, ignoreId?: s
       clearTimeout(timer);
     };
   }, [email, phones, ignoreId]);
-  return matches;
+  return nothingToCheck ? [] : matches;
 }
 
 export function ContactForm({

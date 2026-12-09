@@ -50,7 +50,7 @@ async function receiveShare(request) {
     for (const file of files) {
       await inbox.put(`/share-inbox/${Date.now()}-${i++}`, new Response(file, { headers: { "content-type": file.type } }));
     }
-  } catch (e) {
+  } catch {
     // fall through to the scan page; it will say nothing was received
   }
   return Response.redirect("/money/scan?shared=1", 303);

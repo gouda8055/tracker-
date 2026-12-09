@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { Suspense, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Plus } from "lucide-react";
@@ -11,7 +11,20 @@ import { isActive, moreNav, primaryNav, type NavItem } from "./nav-items";
 
 /** Desktop-only left sidebar. Hidden on phones (below md). */
 export function Sidebar() {
-  const pathname = usePathname();
+  // The current address is only known when the page is opened, so show the bar
+  // without a highlighted tab until it is (this lets pages be pre-built).
+  return (
+    <Suspense fallback={<SidebarView pathname="" />}>
+      <SidebarWithPath />
+    </Suspense>
+  );
+}
+
+function SidebarWithPath() {
+  return <SidebarView pathname={usePathname()} />;
+}
+
+function SidebarView({ pathname }: { pathname: string }) {
   const [addOpen, setAddOpen] = useState(false);
 
   return (

@@ -31,10 +31,7 @@ export function DuplicateWarning({ txnId, upiRef, ignoreId }: { txnId: string; u
   const [matches, setMatches] = useState<Match[]>([]);
 
   useEffect(() => {
-    if (!txnId.trim() && !upiRef.trim()) {
-      setMatches([]);
-      return;
-    }
+    if (!txnId.trim() && !upiRef.trim()) return;
     let cancelled = false;
     const timer = setTimeout(async () => {
       const result = await findDuplicates(txnId, upiRef, ignoreId);
@@ -46,7 +43,7 @@ export function DuplicateWarning({ txnId, upiRef, ignoreId }: { txnId: string; u
     };
   }, [txnId, upiRef, ignoreId]);
 
-  if (!matches.length) return null;
+  if (!matches.length || (!txnId.trim() && !upiRef.trim())) return null;
   return (
     <div role="alert" className="flex gap-2 rounded-lg border border-amber bg-amber/10 p-3 text-sm">
       <TriangleAlert className="mt-0.5 size-4 shrink-0 text-amber-ink" aria-hidden />

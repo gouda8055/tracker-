@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { Suspense, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { MoreHorizontal, Plus } from "lucide-react";
@@ -16,7 +16,20 @@ import { isActive, moreNav, primaryNav, type NavItem } from "./nav-items";
 
 /** Mobile-only bar fixed to the bottom of the screen. Hidden on desktop (md and up). */
 export function BottomNav() {
-  const pathname = usePathname();
+  // The current address is only known when the page is opened, so show the bar
+  // without a highlighted tab until it is (this lets pages be pre-built).
+  return (
+    <Suspense fallback={<BottomNavView pathname="" />}>
+      <BottomNavWithPath />
+    </Suspense>
+  );
+}
+
+function BottomNavWithPath() {
+  return <BottomNavView pathname={usePathname()} />;
+}
+
+function BottomNavView({ pathname }: { pathname: string }) {
   const [addOpen, setAddOpen] = useState(false);
   const [moreOpen, setMoreOpen] = useState(false);
   const moreIsActive = moreNav.some((item) => isActive(pathname, item.href));

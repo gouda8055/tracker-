@@ -37,7 +37,6 @@ export function MoneyPage() {
     }
     const rows = await loadExpenses(filters);
     return { lookups, expenses: rows, incomes: null, tagMap: await tagsFor("expense", rows.map((r) => r.id)) };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key]);
 
   const hasFilters = Object.entries(filters).some(([, v]) => v);
