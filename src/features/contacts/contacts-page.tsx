@@ -1,5 +1,6 @@
 "use client";
 
+import { escapeLike, filterValue } from "@/lib/safe";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
@@ -51,9 +52,13 @@ export function ContactsPage() {
     const lookups = await loadLookups();
     if (tab === "followups") return { lookups, contacts: null, queue: await loadFollowUps(), tagMap: new Map<string, string[]>() };
     let query = supabase().from("contacts").select("*").order("full_name");
-    const term = q.trim().replace(/[%,()]/g, " ");
-    if (term) query = query.or(`full_name.ilike.%${term}%,company.ilike.%${term}%,email.ilike.%${term}%,role.ilike.%${term}%`);
-    if (company.trim()) query = query.ilike("company", `%${company.trim()}%`);
+    const term = q.trim();
+    if (term) {
+      // Quoted + escaped, so what's typed can only ever be a search word
+      const v = filterValue(`%${escapeLike(term)}%`);
+      query = query.or(`full_name.ilike.${v},company.ilike.${v},email.ilike.${v},role.ilike.${v}`);
+    }
+    if (company.trim()) query = query.ilike("company", `%${escapeLike(company.trim())}%`);
     if (status) query = query.eq("follow_up_status", status);
     if (event) query = query.eq("met_at_event_id", event);
     if (tag) query = query.in("id", await idsWithTag("contact", tag));

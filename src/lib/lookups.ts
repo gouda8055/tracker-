@@ -3,6 +3,7 @@
 // Lists used to fill dropdowns: projects, categories, events and tags.
 
 import { supabase } from "@/lib/supabase/client";
+import { escapeLike } from "@/lib/safe";
 import { useData, must } from "@/lib/use-data";
 import type { Category, EntityType, EventRow, Project, Tag } from "@/lib/types";
 
@@ -102,7 +103,7 @@ export async function getOrCreateTag(name: string): Promise<Pick<Tag, "id" | "na
   const clean = name.trim();
   if (!clean) return null;
   const db = supabase();
-  const { data: existing } = await db.from("tags").select("id,name").ilike("name", clean).limit(1);
+  const { data: existing } = await db.from("tags").select("id,name").ilike("name", escapeLike(clean)).limit(1);
   if (existing?.length) return existing[0];
   const { data, error } = await db.from("tags").insert({ name: clean }).select("id,name").single();
   if (error) return null;

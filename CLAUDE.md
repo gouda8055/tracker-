@@ -9,7 +9,8 @@ and STOP after each build step: say how to test it and wait for "next".
 
 ## Stack (everything must stay free; no paid APIs)
 - Next.js (App Router) + TypeScript, Tailwind CSS, shadcn/ui
-- Supabase free tier: Postgres, Auth (email magic link), Row Level Security
+- Supabase free tier: Postgres, Auth (email + password; anyone can create an account from the
+  login page), Row Level Security. Each account only ever sees its own data.
 - Tesseract.js (English) for OCR inside the browser, in a web worker
 - Recharts, react-hook-form + Zod, Papa Parse (CSV), ExcelJS (.xlsx)
 - PWA: manifest + service worker + Android Web Share Target for images
@@ -21,6 +22,10 @@ and STOP after each build step: say how to test it and wait for "next".
   Do not create any Supabase Storage bucket.
 - NEVER store bank account numbers (at most last 4 digits, in notes).
 - Every table: id, user_id, created_at, updated_at, is_sample + RLS (user_id = auth.uid()).
+- Security: links between records must stay within one owner (owner_check triggers);
+  user_id can't change; anon has no table access. User text in `.or()` filters goes through
+  src/lib/safe.ts (filterValue + escapeLike); links from data through safeHttpUrl; CSV through
+  spreadsheetSafe. Strict CSP in next.config.ts — add new outside hosts there only if truly needed.
 - Schema changes only via SQL migrations in supabase/migrations/.
 - Secrets only in .env.local and Vercel env vars; never commit them.
 - Money in INR, numeric(12,2), displayed with Intl.NumberFormat('en-IN') and the rupee

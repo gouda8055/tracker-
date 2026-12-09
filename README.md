@@ -67,22 +67,25 @@ The project is called **tracker**. Its tables and security rules are in
 3. Click **Deploy**. When it finishes, copy your site address (like `https://tracker-xyz.vercel.app`).
    If you add the variables after deploying, use **Deployments → ⋯ → Redeploy**.
 
-### 3. Tell Supabase where your site is (so login links work)
+### 3. Tell Supabase where your site is (so confirmation emails link back correctly)
 
 Supabase → **Authentication → URL Configuration**:
 
 - **Site URL**: your Vercel address.
 - **Redirect URLs**: add `https://YOUR-SITE.vercel.app/**` and `http://localhost:3000/**`.
 
-Optional but handy: **Authentication → Emails → Magic Link** — add the line
-`Your code: {{ .Token }}` to the email, so you can type the 6-digit code instead of tapping the link
-(useful when the email opens on a different device).
+Sign-in is **email + password**. Anyone can create an account from the login page; every
+account only ever sees its own data.
 
-### 4. Sign in once, then lock the door
+Recommended in **Authentication → Sign In / Providers → Email**:
+- **Minimum password length**: 8 (the app also asks for 8).
+- **Confirm email**: ON = new accounts must click a link in an email before signing in
+  (stops people signing up with someone else's email). OFF = they can use the app straight away.
 
-1. Open your site, enter your email, tap the link (or type the code).
-2. Supabase → **Authentication → Sign In / Providers** → turn **off** “Allow new users to sign up”.
-   Now nobody else can create an account on your tracker.
+### 4. Create your account
+
+Open your site → **Create an account** → email + password (twice). Then sign in.
+Keep **“Allow new users to sign up”** turned ON in Supabase, otherwise “Create an account” stops working.
 
 ### 5. Keep the free database awake
 

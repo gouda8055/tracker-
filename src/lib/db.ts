@@ -33,6 +33,8 @@ export function friendlyError(error: { code?: string; message?: string } | null)
     return "This is already saved.";
   }
   if (error.code === "23514") return "Some values are not allowed. Please check the form.";
+  if (error.code === "23503") return "A linked project, event, contact or tag no longer exists. Please pick it again.";
+  if (error.code === "42501") return "You don't have permission to do that.";
   if (error.message?.toLowerCase().includes("fetch")) return "Can't reach the database. Check your internet.";
   return error.message || "Something went wrong.";
 }

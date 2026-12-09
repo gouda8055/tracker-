@@ -1,5 +1,6 @@
 "use client";
 
+import { safeHttpUrl } from "@/lib/safe";
 import Link from "next/link";
 import { useState } from "react";
 import { useParams, useRouter } from "next/navigation";
@@ -40,7 +41,7 @@ export function ContactDetail() {
   if (error) return <ErrorBox message={error} />;
   if (!data) return null;
   const c = data.contact;
-  const website = c.website ? (c.website.startsWith("http") ? c.website : `https://${c.website}`) : null;
+  const website = safeHttpUrl(c.website); // only http(s) links, never javascript: etc.
 
   async function remove() {
     const ok = await deleteWithUndo("contacts", c, { entity: "contact", label: c.full_name });
