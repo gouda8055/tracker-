@@ -9,8 +9,9 @@ and STOP after each build step: say how to test it and wait for "next".
 
 ## Stack (everything must stay free; no paid APIs)
 - Next.js (App Router) + TypeScript, Tailwind CSS, shadcn/ui
-- Supabase free tier: Postgres, Auth (email + password, or Google; anyone can create an account from the
-  login page), Row Level Security. Each account only ever sees its own data.
+- Supabase free tier: Postgres, Auth: new accounts ONLY via Google (DB trigger only_google_signups refuses
+  email/phone sign-ups); then an optional password (set-password page / Settings) allows
+  Gmail + password sign-in. Anyone with a Google account can join, Row Level Security. Each account only ever sees its own data.
 - Tesseract.js (English) for OCR inside the browser, in a web worker
 - Recharts, react-hook-form + Zod, Papa Parse (CSV), ExcelJS (.xlsx)
 - PWA: manifest + service worker + Android Web Share Target for images

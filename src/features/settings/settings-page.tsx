@@ -21,6 +21,7 @@ import type { ContactRow } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { addSampleData, deleteEverything, downloadBackup, readBackup, removeSampleData, restoreBackup, type Backup } from "./data-tools";
 import { ImportExpenses } from "./import-expenses";
+import { PasswordForm } from "@/features/auth/password-form";
 
 async function loadAll() {
   const [settings, lookups, user, sample] = await Promise.all([
@@ -187,6 +188,11 @@ export function SettingsPage() {
           >
             <LogOut aria-hidden /> Sign out
           </Button>
+          <h3 className="mt-6 mb-1 font-semibold">Password</h3>
+          <p className="mb-3 text-sm text-muted-foreground">
+            Set or change the password you use with your Gmail on the sign-in page. Continue with Google always works too.
+          </p>
+          <PasswordForm submitLabel="Save password" onSaved={() => {}} />
         </Section>
 
         <DeleteAll onBackup={backupNow} busy={!!busy} onDone={reload} />

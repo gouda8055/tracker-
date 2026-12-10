@@ -74,27 +74,32 @@ Supabase → **Authentication → URL Configuration**:
 - **Site URL**: your Vercel address.
 - **Redirect URLs**: add `https://YOUR-SITE.vercel.app/**` and `http://localhost:3000/**`.
 
-Sign-in is **email + password**. Anyone can create an account from the login page; every
-account only ever sees its own data.
+How sign-in works: **new accounts can only be created with “Continue with Google”** (a
+database rule, `supabase/migrations/20261210000004_google_only_signup.sql`, refuses any other
+kind of new account). Google confirms the person owns the Gmail. After that first sign-in the
+app offers to set a password (optional), so they can also sign in with Gmail + password.
+Forgot password? Sign in with Google and set a new one in Settings → Account.
+Every account only ever sees its own data.
 
-Recommended in **Authentication → Sign In / Providers → Email**:
-- **Minimum password length**: 8 (the app also asks for 8).
-- **Confirm email**: ON = new accounts must click a link in an email before signing in
-  (stops people signing up with someone else's email). OFF = they can use the app straight away.
+In **Authentication → Sign In / Providers**:
+- **Google**: ON (set up below).
+- **Email**: keep it ON — it is what makes “Gmail + password” sign-in work. New email sign-ups
+  are refused by the database rule anyway. Minimum password length: 8.
+- Keep **“Allow new users to sign up”** ON, otherwise Google can't create new accounts either.
+- “Add user” in the Supabase dashboard is also refused by the rule; ask people to use Google.
 
-**Optional: “Continue with Google”** (free)
+**“Continue with Google”** (free)
 1. Google Cloud Console (console.cloud.google.com) → create a project → **APIs & Services →
    OAuth consent screen**: External, app name “Tracker”, your email. Publish it (In production).
 2. **Credentials → Create credentials → OAuth client ID** → Web application.
-   - Authorized JavaScript origins: `https://YOUR-SITE.vercel.app`
+   - Authorized JavaScript origins: `https://YOUR-SITE` (e.g. `https://tracker.rajugouda.in`)
    - Authorized redirect URIs: `https://YOUR-PROJECT.supabase.co/auth/v1/callback`
 3. Copy the Client ID and Client secret into Supabase → **Authentication → Sign In / Providers →
    Google** → turn it on → Save. The secret goes only into Supabase, never into this repo.
 
 ### 4. Create your account
 
-Open your site → **Create an account** → email + password (twice). Then sign in.
-Keep **“Allow new users to sign up”** turned ON in Supabase, otherwise “Create an account” stops working.
+Open your site → **Continue with Google** → pick your account → set a password (or skip).
 
 ### 5. Keep the free database awake
 
