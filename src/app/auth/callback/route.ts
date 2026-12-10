@@ -3,11 +3,15 @@ import type { EmailOtpType } from "@supabase/supabase-js";
 import { supabaseServer } from "@/lib/supabase/server";
 
 /**
- * The link in the sign-in email lands here.
+ * Google sign-in and email confirmation links land here.
  * It swaps the one-time code for a login cookie, then opens the dashboard.
  */
 export async function GET(request: NextRequest) {
   const url = request.nextUrl;
+  // Google (or Supabase) said no — e.g. you pressed Cancel on Google's screen
+  if (url.searchParams.get("error")) {
+    return NextResponse.redirect(new URL("/login?error=oauth", url.origin));
+  }
   const code = url.searchParams.get("code");
   const tokenHash = url.searchParams.get("token_hash");
   const type = url.searchParams.get("type") as EmailOtpType | null;

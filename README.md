@@ -82,6 +82,15 @@ Recommended in **Authentication → Sign In / Providers → Email**:
 - **Confirm email**: ON = new accounts must click a link in an email before signing in
   (stops people signing up with someone else's email). OFF = they can use the app straight away.
 
+**Optional: “Continue with Google”** (free)
+1. Google Cloud Console (console.cloud.google.com) → create a project → **APIs & Services →
+   OAuth consent screen**: External, app name “Tracker”, your email. Publish it (In production).
+2. **Credentials → Create credentials → OAuth client ID** → Web application.
+   - Authorized JavaScript origins: `https://YOUR-SITE.vercel.app`
+   - Authorized redirect URIs: `https://YOUR-PROJECT.supabase.co/auth/v1/callback`
+3. Copy the Client ID and Client secret into Supabase → **Authentication → Sign In / Providers →
+   Google** → turn it on → Save. The secret goes only into Supabase, never into this repo.
+
 ### 4. Create your account
 
 Open your site → **Create an account** → email + password (twice). Then sign in.
