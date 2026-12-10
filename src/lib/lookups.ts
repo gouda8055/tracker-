@@ -70,8 +70,17 @@ export async function tagsFor(entityType: EntityType, ids: string[]): Promise<Ma
 }
 
 /** Makes a record carry exactly these tags. */
-export async function saveTags(entityType: EntityType, entityId: string, tagIds: string[]) {
+export async function saveTags(entityType: EntityType, entityId: string, tagIds: string[], isNew = false) {
   const db = supabase();
+  if (isNew) {
+    // A brand-new record has no tags yet: just add the chosen ones (nothing to do if none)
+    if (tagIds.length) {
+      await db
+        .from("entity_tags")
+        .insert(tagIds.map((tag_id) => ({ tag_id, entity_type: entityType, entity_id: entityId })));
+    }
+    return;
+  }
   const { data: current } = await db
     .from("entity_tags")
     .select("id,tag_id")

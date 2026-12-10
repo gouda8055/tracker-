@@ -4,6 +4,8 @@
 // error message under it (read out by screen readers too).
 
 import { useId, type ReactNode } from "react";
+import type { FieldErrors } from "react-hook-form";
+import { toast } from "sonner";
 import { Label } from "@/components/ui/label";
 import { cn } from "@/lib/utils";
 
@@ -81,4 +83,14 @@ export function toNumberOrNull(value: string | undefined | null): number | null 
   if (value === undefined || value === null || value.trim() === "") return null;
   const n = Number(value.replace(/,/g, ""));
   return Number.isFinite(n) ? n : null;
+}
+
+/**
+ * Called when a form can't be sent because a field is wrong. Shows the first problem as a
+ * message, so pressing Save never silently does nothing (the field may be scrolled away
+ * or inside a closed section).
+ */
+export function showFormProblem(errors: FieldErrors) {
+  const first = Object.values(errors).find((e) => e?.message);
+  toast.error(first?.message ? `Please check: ${String(first.message)}` : "Please check the form and try again.");
 }

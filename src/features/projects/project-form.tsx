@@ -9,7 +9,7 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { Field, FieldRow, MONEY_RE, Options, selectClass, toNumberOrNull } from "@/components/form";
+import { Field, FieldRow, MONEY_RE, Options, selectClass, toNumberOrNull, showFormProblem } from "@/components/form";
 import { TagPicker } from "@/components/tag-picker";
 import { insertRow, updateRow } from "@/lib/db";
 import { formatINR } from "@/lib/format";
@@ -55,13 +55,13 @@ export function ProjectForm({
       ? await updateRow<Project>("projects", project.id, row, { entity: "project", summary })
       : await insertRow<Project>("projects", row, { entity: "project", summary });
     if (!saved) return;
-    await saveTags("project", saved.id, tags);
+    await saveTags("project", saved.id, tags, !project);
     toast.success(project ? "Project saved" : "Project added");
     router.push(`/projects/${saved.id}`);
   }
 
   return (
-    <form onSubmit={handleSubmit(onSubmit)} className="grid max-w-2xl gap-4" noValidate>
+    <form onSubmit={handleSubmit(onSubmit, showFormProblem)} className="grid max-w-2xl gap-4" noValidate>
       <Field label="Project name" error={errors.name?.message}>
         {(p) => <Input {...p} {...register("name")} autoFocus={!project} />}
       </Field>

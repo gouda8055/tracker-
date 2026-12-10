@@ -30,12 +30,13 @@ export function MoneyPage() {
   const key = search.toString();
 
   const { data, loading, error } = useData(async () => {
-    const lookups = await loadLookups();
+    // Dropdown data and the list load at the same time
+    const lookupsPromise = loadLookups();
     if (tab === "income") {
-      const rows = await loadIncomes(filters);
+      const [lookups, rows] = await Promise.all([lookupsPromise, loadIncomes(filters)]);
       return { lookups, expenses: null, incomes: rows, tagMap: await tagsFor("income", rows.map((r) => r.id)) };
     }
-    const rows = await loadExpenses(filters);
+    const [lookups, rows] = await Promise.all([lookupsPromise, loadExpenses(filters)]);
     return { lookups, expenses: rows, incomes: null, tagMap: await tagsFor("expense", rows.map((r) => r.id)) };
   }, [key]);
 

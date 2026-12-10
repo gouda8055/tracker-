@@ -11,7 +11,7 @@ import { TriangleAlert } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { Field, FieldRow, Options, selectClass } from "@/components/form";
+import { Field, FieldRow, Options, selectClass, showFormProblem } from "@/components/form";
 import { TagPicker } from "@/components/tag-picker";
 import { insertRow, updateRow } from "@/lib/db";
 import { saveTags, type Lookups } from "@/lib/lookups";
@@ -126,14 +126,14 @@ export function ContactForm({
       ? await updateRow<ContactRow>("contacts", contact.id, row, { entity: "contact", summary })
       : await insertRow<ContactRow>("contacts", row, { entity: "contact", summary });
     if (!saved) return;
-    await saveTags("contact", saved.id, tags);
+    await saveTags("contact", saved.id, tags, !contact);
     toast.success(contact ? "Contact saved" : `${values.full_name} added`);
     if (onSaved) onSaved(saved);
     else router.push(`/contacts/${saved.id}`);
   }
 
   return (
-    <form onSubmit={handleSubmit(onSubmit)} className="grid max-w-2xl gap-4" noValidate>
+    <form onSubmit={handleSubmit(onSubmit, showFormProblem)} className="grid max-w-2xl gap-4" noValidate>
       <Field label="Full name" error={errors.full_name?.message} hint={checkHint("full_name")}>
         {(p) => <Input {...p} className={check("full_name")} {...register("full_name")} autoFocus={!contact && !prefill} />}
       </Field>

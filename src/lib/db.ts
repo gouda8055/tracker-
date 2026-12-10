@@ -39,15 +39,20 @@ export function friendlyError(error: { code?: string; message?: string } | null)
   return error.message || "Something went wrong.";
 }
 
-export async function logActivity(
+export function logActivity(
   entityType: string,
   entityId: string | null,
   action: "created" | "updated" | "deleted" | "restored" | string,
   summary: string,
-) {
-  await supabase()
+): Promise<void> {
+  // Written in the background: saving should not wait for the history note.
+  void supabase()
     .from("activity_log")
-    .insert({ entity_type: entityType, entity_id: entityId, action, summary });
+    .insert({ entity_type: entityType, entity_id: entityId, action, summary })
+    .then(({ error }) => {
+      if (error) console.warn("Activity note not saved:", error.message);
+    });
+  return Promise.resolve();
 }
 
 /** Adds a record. Returns the saved row, or null after showing the error. */

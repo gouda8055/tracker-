@@ -9,7 +9,7 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { Field, FieldRow, MONEY_RE, Options, selectClass, toNumberOrNull } from "@/components/form";
+import { Field, FieldRow, MONEY_RE, Options, selectClass, toNumberOrNull, showFormProblem } from "@/components/form";
 import { TagPicker } from "@/components/tag-picker";
 import { insertRow, updateRow } from "@/lib/db";
 import { formatDate, todayISO } from "@/lib/format";
@@ -77,13 +77,13 @@ export function EventForm({ event, tagIds = [], lookups }: { event?: EventRow; t
       ? await updateRow<EventRow>("events", event.id, row, { entity: "event", summary })
       : await insertRow<EventRow>("events", row, { entity: "event", summary });
     if (!saved) return;
-    await saveTags("event", saved.id, tags);
+    await saveTags("event", saved.id, tags, !event);
     toast.success(event ? "Event saved" : "Event added");
     router.push(`/events/${saved.id}`);
   }
 
   return (
-    <form onSubmit={handleSubmit(onSubmit)} className="grid max-w-2xl gap-4" noValidate>
+    <form onSubmit={handleSubmit(onSubmit, showFormProblem)} className="grid max-w-2xl gap-4" noValidate>
       <Field label="Event name" error={errors.name?.message}>
         {(p) => <Input {...p} {...register("name")} autoFocus={!event} />}
       </Field>

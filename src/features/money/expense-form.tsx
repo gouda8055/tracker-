@@ -10,7 +10,7 @@ import { Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { Field, FieldRow, MONEY_RE, Options, selectClass, toNumberOrNull } from "@/components/form";
+import { Field, FieldRow, MONEY_RE, Options, selectClass, toNumberOrNull, showFormProblem } from "@/components/form";
 import { TagPicker } from "@/components/tag-picker";
 import { deleteWithUndo, insertRow, updateRow } from "@/lib/db";
 import { formatINR, todayISO } from "@/lib/format";
@@ -97,7 +97,7 @@ export function ExpenseForm({
       ? await updateRow<Expense>("expenses", expense.id, row, { entity: "expense", summary: `Updated expense ${label}` })
       : await insertRow<Expense>("expenses", row, { entity: "expense", summary: `Added expense ${label}` });
     if (!saved) return;
-    await saveTags("expense", saved.id, tags);
+    await saveTags("expense", saved.id, tags, !expense);
     toast.success(expense ? "Expense saved" : `Expense of ${formatINR(amount)} added`);
     if (onSaved) onSaved(saved);
     else router.push("/money");
@@ -113,7 +113,7 @@ export function ExpenseForm({
   }
 
   return (
-    <form onSubmit={handleSubmit(onSubmit)} className="grid max-w-2xl gap-4" noValidate>
+    <form onSubmit={handleSubmit(onSubmit, showFormProblem)} className="grid max-w-2xl gap-4" noValidate>
       <FieldRow>
         <Field label="Amount (₹)" error={errors.amount_inr?.message}>
           {(p) => <Input {...p} inputMode="decimal" {...register("amount_inr")} autoFocus={!expense && !prefill} />}
