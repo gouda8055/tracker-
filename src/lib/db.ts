@@ -9,6 +9,24 @@ import type { EntityType, TableName } from "@/lib/types";
 
 type Row = Record<string, unknown> & { id: string };
 
+const SAVE_TIMEOUT_MS = 20_000;
+
+/** Gives up waiting after 20 seconds so the Save button never stays stuck. */
+async function withTimeout<T>(work: PromiseLike<T>): Promise<T | "timeout"> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const timeout = new Promise<"timeout">((resolve) => {
+    timer = setTimeout(() => resolve("timeout"), SAVE_TIMEOUT_MS);
+  });
+  try {
+    return await Promise.race([work, timeout]);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+const TOO_SLOW =
+  "Saving is taking too long. Check your internet, then look at the list before trying again — it may have saved.";
+
 /** Empty text boxes become "no value" (null), and text is trimmed. */
 export function clean<T extends Record<string, unknown>>(values: T): T {
   const out: Record<string, unknown> = {};
@@ -61,7 +79,12 @@ export async function insertRow<T extends Row>(
   values: Record<string, unknown>,
   log?: { entity: string; summary: string },
 ): Promise<T | null> {
-  const { data, error } = await supabase().from(table).insert(clean(values)).select().single();
+  const result = await withTimeout(supabase().from(table).insert(clean(values)).select().single());
+  if (result === "timeout") {
+    toast.error(TOO_SLOW);
+    return null;
+  }
+  const { data, error } = result;
   if (error) {
     toast.error(friendlyError(error));
     return null;
@@ -77,7 +100,12 @@ export async function updateRow<T extends Row>(
   values: Record<string, unknown>,
   log?: { entity: string; summary: string },
 ): Promise<T | null> {
-  const { data, error } = await supabase().from(table).update(clean(values)).eq("id", id).select().single();
+  const result = await withTimeout(supabase().from(table).update(clean(values)).eq("id", id).select().single());
+  if (result === "timeout") {
+    toast.error(TOO_SLOW);
+    return null;
+  }
+  const { data, error } = result;
   if (error) {
     toast.error(friendlyError(error));
     return null;

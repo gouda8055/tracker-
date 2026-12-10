@@ -32,8 +32,12 @@ export async function proxy(request: NextRequest) {
     },
   });
 
-  const { data } = await supabase.auth.getClaims();
-  const signedIn = Boolean(data?.claims?.sub);
+  // Only decides where to send you (sign-in page or app), and refreshes the login cookie
+  // when it is about to expire. It reads the cookie instead of asking Supabase each time,
+  // so moving between pages stays fast. Your data is protected by the database rules (RLS),
+  // which check the login properly on every request.
+  const { data } = await supabase.auth.getSession();
+  const signedIn = Boolean(data.session?.user?.id);
 
   if (!signedIn && !isPublic) {
     const target = redirectTo(request, "/login");
