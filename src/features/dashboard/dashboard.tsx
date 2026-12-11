@@ -161,7 +161,7 @@ export function Dashboard() {
             <Card
               className="lg:col-span-2"
               title="Spend by project this month"
-              action={<Link className="text-sm text-terracotta-ink underline" href={`/money?from=${month.from}&to=${month.to}`}>See expenses</Link>}
+              action={<Link className="inline-flex min-h-11 items-center text-sm text-terracotta-ink underline" href={`/money?from=${month.from}&to=${month.to}`}>See expenses</Link>}
             >
               {data.chart.length ? (
                 <SpendByProjectChart data={data.chart} month={month} />
@@ -169,7 +169,7 @@ export function Dashboard() {
                 <p className="text-muted-foreground">No expenses this month yet.</p>
               )}
             </Card>
-            <Card title="Budget warnings" action={<Link className="text-sm text-terracotta-ink underline" href="/projects">All projects</Link>}>
+            <Card title="Budget warnings" action={<Link className="inline-flex min-h-11 items-center text-sm text-terracotta-ink underline" href="/projects">All projects</Link>}>
               {data.warnings.length ? (
                 <ul className="grid gap-4">
                   {data.warnings.slice(0, 4).map(({ project, spent }) => (
@@ -190,7 +190,7 @@ export function Dashboard() {
           </div>
 
           <div className="grid gap-4 lg:grid-cols-2">
-            <Card title="Next events" action={<Link className="text-sm text-terracotta-ink underline" href="/events">All events</Link>}>
+            <Card title="Next events" action={<Link className="inline-flex min-h-11 items-center text-sm text-terracotta-ink underline" href="/events">All events</Link>}>
               {data.events.length ? (
                 <ul className="divide-y divide-line">
                   {data.events.map((e) => (

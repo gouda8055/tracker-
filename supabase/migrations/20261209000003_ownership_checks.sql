@@ -125,4 +125,9 @@ alter default privileges in schema public revoke all on tables from anon;
 -- Trigger-only helpers: nobody needs to call them directly.
 -- (rls_auto_enable is Supabase's helper that switches RLS on for new tables; it keeps working.)
 revoke execute on function public.set_updated_at() from public, anon, authenticated;
-revoke execute on function public.rls_auto_enable() from public, anon, authenticated;
+do $$
+begin
+  if to_regprocedure('public.rls_auto_enable()') is not null then
+    revoke execute on function public.rls_auto_enable() from public, anon, authenticated;
+  end if;
+end $$;

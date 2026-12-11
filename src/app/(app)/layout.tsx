@@ -13,14 +13,14 @@ export default function AppLayout({ children }: LayoutProps<"/">) {
     <div className="flex min-h-dvh">
       <a
         href="#main"
-        className="sr-only z-50 rounded-lg bg-card px-4 py-3 focus:not-sr-only focus:fixed focus:top-2 focus:left-2"
+        className="sr-only z-50 min-h-11 rounded-lg bg-card px-4 py-3 focus:not-sr-only focus:fixed focus:top-2 focus:left-2"
       >
         Skip to content
       </a>
       <Sidebar />
       <div className="flex min-w-0 flex-1 flex-col">
         <header className="sticky top-0 z-30 flex h-14 items-center justify-between border-b border-line bg-paper/95 px-4 pt-[env(safe-area-inset-top)] backdrop-blur md:hidden">
-          <Link href="/" className="font-heading text-xl font-semibold text-ink">
+          <Link href="/" className="flex min-h-11 items-center font-heading text-xl font-semibold text-ink">
             Tracker
           </Link>
           <SearchButton compact />

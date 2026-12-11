@@ -29,7 +29,7 @@ function SidebarView({ pathname }: { pathname: string }) {
 
   return (
     <aside className="sticky top-0 hidden h-dvh w-60 shrink-0 flex-col gap-6 border-r border-line bg-card px-4 py-6 md:flex">
-      <Link href="/" className="px-2 font-heading text-2xl font-semibold text-ink">
+      <Link href="/" className="flex min-h-11 items-center px-2 font-heading text-2xl font-semibold text-ink">
         Tracker
       </Link>
 
