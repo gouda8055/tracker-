@@ -3,6 +3,7 @@
 import Link from "next/link";
 import {
   AlarmClock,
+  BellRing,
   ArrowDownRight,
   ArrowRight,
   ArrowUpRight,
@@ -29,6 +30,8 @@ import { formatDate, todayISO } from "@/lib/format";
 import { loadSettings } from "@/lib/settings";
 import type { ActivityEntry, EventRow, Project } from "@/lib/types";
 import { loadFollowUps } from "@/features/contacts/follow-ups";
+import { loadAttention, type AttentionItem } from "@/features/reminders/queries";
+import { DuePill } from "@/features/reminders/due-pill";
 import { SpendByProjectChart } from "./spend-chart";
 
 async function sumRange(from: string, to: string) {
@@ -45,7 +48,7 @@ export function Dashboard() {
 
   const { data, loading, error } = useData(async () => {
     const db = supabase();
-    const [thisRows, lastRows, projectsRes, spentAll, settings, queue, eventsRes, contactsRes, activityRes, anyData] =
+    const [thisRows, lastRows, projectsRes, spentAll, settings, queue, eventsRes, contactsRes, activityRes, anyData, reminders] =
       await Promise.all([
         sumRange(month.from, month.to),
         sumRange(prev.from, prev.to),
@@ -57,6 +60,8 @@ export function Dashboard() {
         db.from("contacts").select("id", { count: "exact", head: true }).gte("created_at", `${month.from}T00:00:00+05:30`),
         db.from("activity_log").select("*").order("created_at", { ascending: false }).limit(8),
         db.from("projects").select("id", { count: "exact", head: true }),
+        // Reminders never stop the dashboard from loading
+        loadAttention().catch((): AttentionItem[] => []),
       ]);
     const projects = must(projectsRes) as Project[];
     const sum = (rows: { amount_inr: number }[]) => rows.reduce((t, r) => t + Number(r.amount_inr), 0);
@@ -92,6 +97,7 @@ export function Dashboard() {
       newContacts: contactsRes.count ?? 0,
       activity: must(activityRes) as ActivityEntry[],
       backupDue,
+      reminders: reminders.filter((r) => r.section !== "follow-ups"),
       lastBackup: settings.last_backup_at,
       isEmpty: (anyData.count ?? 0) === 0 && thisRows.length === 0 && (activityRes.data ?? []).length === 0,
     };
@@ -156,6 +162,31 @@ export function Dashboard() {
               </p>
             </Link>
           </div>
+
+          {data.reminders.length > 0 && (
+            <Card
+              title="Reminders due"
+              action={<Link className="inline-flex min-h-11 items-center text-sm text-terracotta-ink underline" href="/reminders">All reminders</Link>}
+            >
+              <ul className="divide-y divide-line">
+                {data.reminders.slice(0, 5).map((r) => (
+                  <li key={r.key}>
+                    <Link href={r.href} className="flex min-h-12 flex-wrap items-center gap-3 py-2 hover:bg-muted">
+                      <BellRing className="size-5 text-muted-foreground" aria-hidden />
+                      <span className="min-w-0 flex-1">
+                        <span className="block font-medium">{r.title}</span>
+                        {r.detail && <span className="block truncate text-sm text-muted-foreground">{r.detail}</span>}
+                      </span>
+                      <DuePill due={r.due} soonDays={r.soonDays} />
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+              {data.reminders.length > 5 && (
+                <p className="mt-2 text-sm text-muted-foreground">and {data.reminders.length - 5} more</p>
+              )}
+            </Card>
+          )}
 
           <div className="grid gap-4 lg:grid-cols-3">
             <Card

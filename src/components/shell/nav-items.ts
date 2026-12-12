@@ -12,6 +12,8 @@ import {
   HandCoins,
   CalendarPlus,
   UserPlus,
+  BellRing,
+  BellPlus,
   type LucideIcon,
 } from "lucide-react";
 
@@ -27,6 +29,7 @@ export const primaryNav: NavItem[] = [
 
 /** Shown under "More" on mobile, and in the sidebar on desktop. */
 export const moreNav: NavItem[] = [
+  { href: "/reminders", label: "Reminders", icon: BellRing },
   { href: "/projects", label: "Projects", icon: FolderKanban },
   { href: "/tags", label: "Tags", icon: Tags },
   { href: "/settings", label: "Settings", icon: Settings },
@@ -40,6 +43,7 @@ export const quickAddItems: (NavItem & { hint: string })[] = [
   { href: "/money/income/new", label: "Add income", icon: HandCoins, hint: "Money you received" },
   { href: "/events/new", label: "Add event", icon: CalendarPlus, hint: "Something you will attend" },
   { href: "/contacts/new", label: "Add contact", icon: UserPlus, hint: "Type in a person's details" },
+  { href: "/reminders/new", label: "Add reminder", icon: BellPlus, hint: "A bill, EMI, renewal or tax date" },
 ];
 
 /** Is this nav item the page we are on? ("/" only matches exactly.) */

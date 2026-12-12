@@ -129,6 +129,69 @@ export type Settings = Base & {
   last_backup_at: string | null;
 };
 
+// ---------- Reminders ----------
+
+/** Kinds of reminder rows. Rent and follow-ups have their own tables. */
+export const REMINDER_KINDS = ["bill", "emi", "renewal", "tax", "custom"] as const;
+export type ReminderKind = (typeof REMINDER_KINDS)[number];
+export const REPEATS = ["none", "monthly", "quarterly", "half-yearly", "yearly"] as const;
+export type Repeat = (typeof REPEATS)[number];
+
+export type Property = Base & {
+  name: string;
+  address: string | null;
+  monthly_rent_inr: number | null;
+  notes: string | null;
+};
+
+export type Lease = Base & {
+  property_id: string;
+  contact_id: string | null;
+  start_date: string;
+  end_date: string | null;
+  monthly_rent_inr: number;
+  deposit_inr: number | null;
+  due_day: number;
+  notes: string | null;
+};
+
+export type RentCharge = Base & {
+  lease_id: string;
+  period: string;
+  due_date: string;
+  amount_inr: number;
+  paid_on: string | null;
+  paid_amount_inr: number | null;
+  income_id: string | null;
+};
+
+export type Reminder = Base & {
+  kind: ReminderKind;
+  title: string;
+  subtype: string | null;
+  amount_inr: number | null;
+  due_date: string;
+  repeat: Repeat;
+  repeat_day: number | null;
+  remind_days_before: number;
+  status: "active" | "done";
+  category_id: string | null;
+  lender: string | null;
+  total_installments: number | null;
+  installments_paid: number;
+  last_done_on: string | null;
+  notes: string | null;
+};
+
+export type ReminderCompletion = Base & {
+  reminder_id: string;
+  due_date: string;
+  done_on: string;
+  amount_inr: number | null;
+  expense_id: string | null;
+  notes: string | null;
+};
+
 /** Database table for each kind of tagged record. */
 export const TABLE_FOR: Record<EntityType, string> = {
   project: "projects",
@@ -150,6 +213,11 @@ export const ALL_TABLES = [
   "incomes",
   "contacts",
   "interactions",
+  "properties",
+  "leases",
+  "rent_charges",
+  "reminders",
+  "reminder_completions",
   "entity_tags",
   "activity_log",
 ] as const;
