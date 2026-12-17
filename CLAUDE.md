@@ -21,6 +21,14 @@ and STOP after each build step: say how to test it and wait for "next".
 - NEVER upload or store images (cards, receipts, screenshots). OCR runs in the browser,
   the image is discarded after the review form opens; only extracted text is saved.
   Do not create any Supabase Storage bucket.
+- Rooms exception (owner's decision, 17 Dec 2026): the Rooms section (/rooms,
+  src/features/rooms/, tables rm_rooms / rm_members / rm_messages) is the ONLY part that
+  shares data between accounts and stores files. Files live only in the private "rm-files"
+  storage bucket, readable/uploadable only by room members (RLS). Card, receipt and payment
+  images from scanning are still NEVER stored. Rooms tables don't follow the tracker table
+  shape (no is_sample/updated_at) and are not part of export, backup or delete-all. Expired
+  rooms (and their files) are removed by the rm-cleanup Edge Function every 10 minutes
+  (supabase/functions/rm-cleanup, migration 20261217000005_rooms.sql).
 - NEVER store bank account numbers (at most last 4 digits, in notes).
 - Every table: id, user_id, created_at, updated_at, is_sample + RLS (user_id = auth.uid()).
 - Security: links between records must stay within one owner (owner_check triggers);
@@ -41,7 +49,7 @@ and STOP after each build step: say how to test it and wait for "next".
   amber #C98A1B (near budget/due today), brick #A33A2A (over budget/overdue/delete).
 - Fraunces for headings, Inter for body, tabular numbers for money.
 - 12px rounded cards, thin borders, generous spacing, no heavy shadows.
-- Mobile: bottom nav (Dashboard, Money, +, Events, Contacts; More = Projects, Tags,
+- Mobile: bottom nav (Dashboard, Money, +, Events, Contacts; More = Projects, Rooms, Tags,
   Settings). Desktop: left sidebar. "+" opens quick-add: Scan business card, Scan payment
   screenshot, Add expense, Add income, Add event, Add contact.
 - Accessibility: labels on every field, 44px tap targets, WCAG AA contrast, keyboard

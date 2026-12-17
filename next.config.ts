@@ -14,7 +14,10 @@ const csp = [
   "default-src 'self'",
   `script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'${isDev ? " 'unsafe-eval'" : ""}`,
   "style-src 'self' 'unsafe-inline'",
-  "img-src 'self' data: blob:",
+  // Supabase is allowed for pictures and videos only because Rooms shows shared files
+  // (private, short-lived links from your own Supabase project).
+  `img-src 'self' data: blob: ${supabaseOrigin}`.trim(),
+  `media-src 'self' blob: ${supabaseOrigin}`.trim(),
   "font-src 'self'",
   `connect-src 'self' ${supabaseOrigin} ${supabaseOrigin.replace("https://", "wss://")}${isDev ? " ws:" : ""}`.trim(),
   "worker-src 'self' blob:",

@@ -12,6 +12,7 @@ import {
   HandCoins,
   CalendarPlus,
   UserPlus,
+  MessagesSquare,
   type LucideIcon,
 } from "lucide-react";
 
@@ -28,6 +29,7 @@ export const primaryNav: NavItem[] = [
 /** Shown under "More" on mobile, and in the sidebar on desktop. */
 export const moreNav: NavItem[] = [
   { href: "/projects", label: "Projects", icon: FolderKanban },
+  { href: "/rooms", label: "Rooms", icon: MessagesSquare },
   { href: "/tags", label: "Tags", icon: Tags },
   { href: "/settings", label: "Settings", icon: Settings },
 ];
