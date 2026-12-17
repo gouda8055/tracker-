@@ -59,11 +59,18 @@ type Message = {
   file_name: string | null;
   file_size: number | null;
   file_type: string | null;
+  file_deleted_at: string | null;
   created_at: string;
 };
 
 const BUCKET = "rm-files";
 const MAX_FILE = 50 * 1024 * 1024;
+/** Shared files are deleted this many days after upload (the message stays). */
+const FILE_DAYS = 7;
+
+function fileGoneDate(createdAt: string) {
+  return formatDate(new Date(new Date(createdAt).getTime() + FILE_DAYS * 24 * 3600 * 1000));
+}
 
 const EXPIRY_OPTIONS = [
   { label: "1 hour", hours: 1 },
@@ -282,7 +289,10 @@ function CreateRoomDialog({
                 <option key={o.label} value={o.hours}>{o.label}</option>
               ))}
             </select>
-            <p className="text-sm text-muted-foreground">When it expires, all its messages and files are deleted for good.</p>
+            <p className="text-sm text-muted-foreground">
+              When it expires, all its messages and files are deleted for good. Shared files are
+              always deleted {FILE_DAYS} days after they are uploaded, even if the room never expires.
+            </p>
           </div>
           <Button type="submit" disabled={busy || !name.trim()}>{busy ? "Making room…" : "Make room"}</Button>
         </form>
@@ -470,6 +480,14 @@ function Chat({
       )
       .on(
         "postgres_changes",
+        { event: "UPDATE", schema: "public", table: "rm_messages", filter: `room_id=eq.${room.id}` },
+        (p) => {
+          const m = p.new as Message;
+          setMessages((list) => list.map((x) => (x.id === m.id ? m : x)));
+        },
+      )
+      .on(
+        "postgres_changes",
         { event: "DELETE", schema: "public", table: "rm_messages", filter: `room_id=eq.${room.id}` },
         (p) => setMessages((list) => list.filter((x) => x.id !== (p.old as { id: string }).id)),
       )
@@ -638,6 +656,7 @@ function Chat({
         {messages.length === 0 && uploading.length === 0 && (
           <p className="m-auto max-w-xs text-center text-muted-foreground">
             No messages yet. Type something below, paste an image, or drop a file here.
+            Files are kept for {FILE_DAYS} days, then deleted automatically.
           </p>
         )}
         {messages.map((m) => (
@@ -774,6 +793,7 @@ function Bubble({ m, mine, url, onDelete }: { m: Message; mine: boolean; url?: s
   const isImage = m.file_type?.startsWith("image/");
   const isVideo = m.file_type?.startsWith("video/");
   const FileIcon = isImage ? ImageIcon : isVideo ? Video : FileText;
+  const fileRemoved = !m.file_path && Boolean(m.file_name);
   return (
     <div className={cn("flex max-w-[88%] flex-col gap-1 md:max-w-[75%]", mine ? "items-end self-end" : "items-start self-start")}>
       <p className="px-1 text-xs text-muted-foreground">
@@ -794,6 +814,7 @@ function Bubble({ m, mine, url, onDelete }: { m: Message; mine: boolean; url?: s
               <span className="min-w-0 flex-1 truncate" title={m.file_name ?? ""}>{m.file_name}</span>
               <span className="shrink-0 text-muted-foreground">{fileSize(m.file_size)}</span>
             </div>
+            <p className="text-xs text-muted-foreground">Deleted on {fileGoneDate(m.created_at)}</p>
             {url && (
               <a
                 href={`${url}&download=${encodeURIComponent(m.file_name ?? "file")}`}
@@ -804,7 +825,15 @@ function Bubble({ m, mine, url, onDelete }: { m: Message; mine: boolean; url?: s
             )}
           </div>
         )}
-        {m.body && <p className={cn("text-base break-words whitespace-pre-wrap", m.file_path && "mt-2")}>{m.body}</p>}
+        {fileRemoved && (
+          <p className="flex items-center gap-2 text-sm text-muted-foreground">
+            <Timer className="size-4 shrink-0" aria-hidden />
+            <span className="min-w-0">
+              <span className="line-through">{m.file_name}</span> — file removed after {FILE_DAYS} days
+            </span>
+          </p>
+        )}
+        {m.body && <p className={cn("text-base break-words whitespace-pre-wrap", (m.file_path || fileRemoved) && "mt-2")}>{m.body}</p>}
       </div>
       <div className="flex gap-1">
         {m.body && (

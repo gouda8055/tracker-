@@ -28,7 +28,9 @@ and STOP after each build step: say how to test it and wait for "next".
   images from scanning are still NEVER stored. Rooms tables don't follow the tracker table
   shape (no is_sample/updated_at) and are not part of export, backup or delete-all. Expired
   rooms (and their files) are removed by the rm-cleanup Edge Function every 10 minutes
-  (supabase/functions/rm-cleanup, migration 20261217000005_rooms.sql).
+  (supabase/functions/rm-cleanup, migration 20261217000005_rooms.sql). Shared files are
+  always deleted 7 days after upload, even in rooms that never expire; the message stays,
+  marked "file removed" (file_deleted_at, migration 20261217000006).
 - NEVER store bank account numbers (at most last 4 digits, in notes).
 - Every table: id, user_id, created_at, updated_at, is_sample + RLS (user_id = auth.uid()).
 - Security: links between records must stay within one owner (owner_check triggers);

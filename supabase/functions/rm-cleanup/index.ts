@@ -1,10 +1,13 @@
 // Rooms cleanup (Supabase Edge Function "rm-cleanup", deployed with "Verify JWT" off).
-// Deletes rooms whose expiry time has passed, with all their messages and files.
+// Deletes rooms whose expiry time has passed, with all their messages and files,
+// and removes any shared file older than 7 days (the message itself stays).
 // Safe to call by anyone: it only ever removes rooms that have already expired.
 // Called every 10 minutes by the pg_cron job in migration 20261217000005_rooms.sql,
 // and right away when a room owner presses "Delete room".
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
+
+const FILE_DAYS = 7;
 
 Deno.serve(async () => {
   const sb = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
@@ -29,6 +32,27 @@ Deno.serve(async () => {
     }
     await sb.from("rm_rooms").delete().eq("id", room.id);
   }
+  // Files are kept for 7 days only (even in rooms that never expire).
+  // The message stays, marked as "file removed".
+  const weekAgo = new Date(Date.now() - FILE_DAYS * 24 * 3600 * 1000).toISOString();
+  const { data: old } = await sb
+    .from("rm_messages")
+    .select("id,file_path")
+    .not("file_path", "is", null)
+    .lte("created_at", weekAgo)
+    .limit(500);
+  if (old && old.length) {
+    const { error: rmError } = await sb.storage.from("rm-files").remove(old.map((m) => m.file_path as string));
+    // Only mark them removed once storage really deleted them (otherwise try again next run)
+    if (!rmError) {
+      await sb
+        .from("rm_messages")
+        .update({ file_path: null, file_deleted_at: new Date().toISOString() })
+        .in("id", old.map((m) => m.id));
+      filesRemoved += old.length;
+    }
+  }
+
   return new Response(JSON.stringify({ roomsDeleted: rooms?.length ?? 0, filesRemoved }), {
     headers: { "Content-Type": "application/json" },
   });
