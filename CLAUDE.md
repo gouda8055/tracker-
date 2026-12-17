@@ -1,7 +1,7 @@
 # Business Activity Tracker — project rules
 
-A single-user, mobile-friendly web app to track project expenses and income, events
-attended, and business cards/contacts collected, with free on-device scanning of
+A mobile-friendly suite of apps (Tracker, Rooms, Reminders, Settings). Tracker tracks project
+expenses and income, events attended, and business cards/contacts collected, with free on-device scanning of
 business cards and payment screenshots (PhonePe mainly; GPay, Paytm, bank SMS and others).
 
 The owner is not a programmer. Explain every step in plain language, keep code simple,
@@ -30,7 +30,8 @@ and STOP after each build step: say how to test it and wait for "next".
   rooms (and their files) are removed by the rm-cleanup Edge Function every 10 minutes
   (supabase/functions/rm-cleanup, migration 20261217000005_rooms.sql). Shared files are
   always deleted 7 days after upload, even in rooms that never expire; the message stays,
-  marked "file removed" (file_deleted_at, migration 20261217000006).
+  marked "file removed" (file_deleted_at, migration 20261217000006). Email invites (rm_invites) and
+  per-person Rooms settings (rm_user_settings) are in migration 20261218000007.
 - NEVER store bank account numbers (at most last 4 digits, in notes).
 - Every table: id, user_id, created_at, updated_at, is_sample + RLS (user_id = auth.uid()).
 - Security: links between records must stay within one owner (owner_check triggers);
@@ -45,18 +46,35 @@ and STOP after each build step: say how to test it and wait for "next".
 - No analytics or third-party tracking scripts.
 - Never put real images or real personal data in the repo; tests use made-up text.
 
-## Design: warm editorial
-- Colours: paper #F7F2EA (background), card #FFFDF8, border #E6DED1, ink #1F1B16,
-  muted #6B6258, terracotta #B5552B (primary/accent), sage #5E7A55 (ok/done),
-  amber #C98A1B (near budget/due today), brick #A33A2A (over budget/overdue/delete).
-- Fraunces for headings, Inter for body, tabular numbers for money.
-- 12px rounded cards, thin borders, generous spacing, no heavy shadows.
-- Mobile: bottom nav (Dashboard, Money, +, Events, Contacts; More = Projects, Rooms, Tags,
-  Settings). Desktop: left sidebar. "+" opens quick-add: Scan business card, Scan payment
-  screenshot, Add expense, Add income, Add event, Add contact.
+## App suite (owner's decision, 18 Dec 2026)
+- tracker.rajugouda.in is a SUITE of separate apps. "/" is the launcher (src/features/launcher). Each app
+  opens its own UI with its own menu; menus NEVER list other apps. The grid "Switch app" button
+  (src/components/shell/app-switcher.tsx) is the only way between apps, plus "All apps" → "/".
+- Apps are listed once in src/lib/apps.ts (launcher, switcher and Settings › Apps read it). To add an app:
+  add it there, give it a route group src/app/(<app>)/ with a layout that renders AppShell
+  (src/components/shell/app-shell.tsx) with that app's own menu config.
+- Apps today: Tracker (src/app/(app)/, dashboard at /dashboard; Money, Events, Contacts, Projects, Tags,
+  Tracker settings at /settings), Rooms (src/app/(rooms)/rooms: My rooms, Shared files, Invites,
+  Rooms settings), Reminders (src/app/(reminders)/reminders: Overview, Rent, Bills, EMIs & loans,
+  Follow-ups, Renewals, Tax dates), Settings (src/app/(account)/account: Profile, Sign-in & security, Apps).
+
+## Design: cream suite (replaces "warm editorial", 18 Dec 2026)
+- Colours: paper #FBF8F2 (background), card #FFFFFF, border #E7DFD1, ink #1F1A14, muted text #6B604F,
+  cream #F7F0E3 → #EADCC3 (sidebar), espresso #2B2118 (primary buttons, white text), caramel accent
+  #A07A45 (token name kept as "terracotta"; text version #6E5330 = "terracotta-ink"), sage (ok/done),
+  amber (near budget/due today), brick (over budget/overdue/delete). App tiles: app-tracker, app-rooms,
+  app-reminders, app-settings tokens.
+- Inter for everything (bold/extra-bold headings), tabular numbers for money.
+- 12–16px rounded cards, thin borders, pill-shaped primary buttons, generous spacing, no heavy shadows.
+- Desktop: cream left sidebar per app (switcher + app name, the app's menu, account card).
+  Phone: top bar (switcher + app name) and the app's own bottom bar (+ "More" sheet when needed).
+  Tracker's "+" opens quick-add: Scan business card, Scan payment screenshot, Add expense, Add income,
+  Add event, Add contact. Reminders' "+" adds a reminder.
 - Accessibility: labels on every field, 44px tap targets, WCAG AA contrast, keyboard
   navigation, colour never the only signal (add icon + word).
 - Helpful empty states on every list; toast confirmations (with Undo for deletes).
+- Design canvases (reference): launcher https://claude.ai/artifact/2nPdgU2HLLycVTVSEdcyiQ,
+  Rooms https://claude.ai/artifact/6CH7f18aQYQ2WFiyPbMvcg
 
 ## Data model (Postgres)
 - projects: name, client_org, budget_inr, status (Planned/Active/On hold/Done), notes
@@ -101,7 +119,7 @@ From now on, stop after each change again and say how to test it.
 - Money/date formatting only through src/lib/format.ts.
 - Colours only through the Tailwind theme tokens in src/app/globals.css — no ad-hoc hex
   values in components. Tokens: paper, card, line (border), ink, muted-foreground (muted
-  text), terracotta, sage, amber, brick (fills/bars/icons) and terracotta-ink, sage-ink,
+  text), cream, cream-deep, espresso, terracotta (caramel), sage, amber, brick (fills/bars/icons) and terracotta-ink, sage-ink,
   amber-ink (darker versions for TEXT, needed for AA contrast on paper/card; brick is
   dark enough for text as is). shadcn names (primary, muted, destructive…) map onto these.
 - Buttons and tappable things are at least 44px (h-11 / size-11 / min-h-11).

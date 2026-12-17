@@ -126,7 +126,14 @@ const LINKS: Partial<Record<TableName, { table: TableName; column: string }[]>> 
     { table: "expenses", column: "event_id" },
     { table: "contacts", column: "met_at_event_id" },
   ],
-  categories: [{ table: "expenses", column: "category_id" }],
+  categories: [
+    { table: "expenses", column: "category_id" },
+    { table: "reminders", column: "category_id" },
+  ],
+  contacts: [{ table: "leases", column: "contact_id" }],
+  // A rent payment / bill payment stays linked to its income / expense after Undo.
+  incomes: [{ table: "rent_charges", column: "income_id" }],
+  expenses: [{ table: "reminder_completions", column: "expense_id" }],
 };
 
 // Child records that are deleted together with their parent.
@@ -134,6 +141,7 @@ const CHILDREN: Partial<Record<TableName, { table: TableName; column: string }[]
   events: [{ table: "event_outcomes", column: "event_id" }],
   contacts: [{ table: "interactions", column: "contact_id" }],
   tags: [{ table: "entity_tags", column: "tag_id" }],
+  reminders: [{ table: "reminder_completions", column: "reminder_id" }],
 };
 
 /**

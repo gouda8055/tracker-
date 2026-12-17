@@ -102,7 +102,7 @@ export async function restoreBackup(backup: Backup, mode: "merge" | "replace", o
         const copy: Record<string, unknown> = { ...r };
         delete copy.user_id; // becomes you, whoever made the backup
         delete copy.search_text;
-        if (table === "expenses" && copy.category_id) copy.category_id = idMap.categories.get(String(copy.category_id)) ?? copy.category_id;
+        if ((table === "expenses" || table === "reminders") && copy.category_id) copy.category_id = idMap.categories.get(String(copy.category_id)) ?? copy.category_id;
         if (table === "entity_tags" && copy.tag_id) copy.tag_id = idMap.tags.get(String(copy.tag_id)) ?? copy.tag_id;
         return copy;
       });

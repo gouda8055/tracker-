@@ -12,29 +12,27 @@ import {
   HandCoins,
   CalendarPlus,
   UserPlus,
-  MessagesSquare,
   type LucideIcon,
 } from "lucide-react";
 
 export type NavItem = { href: string; label: string; icon: LucideIcon };
 
-/** Shown in the mobile bottom bar (the "+" button sits in the middle). */
+/** Tracker: shown in the phone bottom bar (the "+" button sits in the middle). */
 export const primaryNav: NavItem[] = [
-  { href: "/", label: "Dashboard", icon: LayoutDashboard },
+  { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
   { href: "/money", label: "Money", icon: IndianRupee },
   { href: "/events", label: "Events", icon: CalendarDays },
   { href: "/contacts", label: "Contacts", icon: Contact },
 ];
 
-/** Shown under "More" on mobile, and in the sidebar on desktop. */
+/** Tracker: shown under "More" on phones, and in the sidebar on desktop. */
 export const moreNav: NavItem[] = [
   { href: "/projects", label: "Projects", icon: FolderKanban },
-  { href: "/rooms", label: "Rooms", icon: MessagesSquare },
   { href: "/tags", label: "Tags", icon: Tags },
-  { href: "/settings", label: "Settings", icon: Settings },
+  { href: "/settings", label: "Tracker settings", icon: Settings },
 ];
 
-/** Choices in the "+" quick-add sheet. */
+/** Choices in Tracker's "+" quick-add sheet. */
 export const quickAddItems: (NavItem & { hint: string })[] = [
   { href: "/contacts/scan", label: "Scan business card", icon: ScanLine, hint: "Read a card with your camera" },
   { href: "/money/scan", label: "Scan payment screenshot", icon: Smartphone, hint: "PhonePe, GPay, Paytm, bank SMS" },
@@ -43,9 +41,3 @@ export const quickAddItems: (NavItem & { hint: string })[] = [
   { href: "/events/new", label: "Add event", icon: CalendarPlus, hint: "Something you will attend" },
   { href: "/contacts/new", label: "Add contact", icon: UserPlus, hint: "Type in a person's details" },
 ];
-
-/** Is this nav item the page we are on? ("/" only matches exactly.) */
-export function isActive(pathname: string, href: string) {
-  if (href === "/") return pathname === "/";
-  return pathname === href || pathname.startsWith(href + "/");
-}

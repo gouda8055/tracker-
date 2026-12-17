@@ -34,6 +34,7 @@ import { SUPABASE_URL } from "@/lib/supabase/env";
 import { useData, must } from "@/lib/use-data";
 import { formatDate } from "@/lib/format";
 import { cn } from "@/lib/utils";
+import { loadRoomsSettings, ROOMS_INVITES_CHANGED } from "./settings";
 
 /* ---------------- types + small helpers ---------------- */
 
@@ -85,9 +86,14 @@ const ROOM_ERRORS: Record<string, string> = {
   password_required: "This room needs a password.",
   wrong_password: "That password is not right.",
   not_owner: "Only the person who made the room can do that.",
+  bad_email: "That doesn't look like an email address.",
+  self_invite: "That's your own email.",
+  already_member: "That person is already in this room.",
+  not_member: "You are not a member of this room any more.",
+  invite_not_found: "This invite is no longer open.",
 };
 
-function roomError(error: { message?: string } | null): string {
+export function roomError(error: { message?: string } | null): string {
   const m = error?.message ?? "";
   const key = Object.keys(ROOM_ERRORS).find((k) => m.includes(k));
   if (key) return ROOM_ERRORS[key];
@@ -148,7 +154,8 @@ async function loadRooms() {
       .select("id,code,name,owner_id,has_password,expires_at,created_at")
       .order("created_at", { ascending: false }),
   ) as Room[];
-  return { rooms, userId: auth.user?.id ?? "" };
+  const settings = await loadRoomsSettings().catch(() => null);
+  return { rooms, userId: auth.user?.id ?? "", defaultHours: settings?.default_expiry_hours ?? 24 * 7 };
 }
 
 function RoomList({ joinCode }: { joinCode: string | null }) {
@@ -162,7 +169,7 @@ function RoomList({ joinCode }: { joinCode: string | null }) {
   return (
     <div>
       <PageHeader
-        title="Rooms"
+        title="My rooms"
         description="Share texts and files with your team, or between your own phone and laptop."
         actions={
           <>
@@ -213,7 +220,13 @@ function RoomList({ joinCode }: { joinCode: string | null }) {
         </ul>
       )}
 
-      <CreateRoomDialog open={createOpen} onOpenChange={setCreateOpen} onCreated={open} />
+      <CreateRoomDialog
+        key={data?.defaultHours ?? "default"}
+        defaultHours={data?.defaultHours ?? 24 * 7}
+        open={createOpen}
+        onOpenChange={setCreateOpen}
+        onCreated={open}
+      />
       <JoinRoomDialog
         open={joinOpen}
         onOpenChange={(v) => {
@@ -234,14 +247,18 @@ function CreateRoomDialog({
   open,
   onOpenChange,
   onCreated,
+  defaultHours,
 }: {
   open: boolean;
   onOpenChange: (v: boolean) => void;
   onCreated: (id: string) => void;
+  defaultHours: number;
 }) {
   const [name, setName] = useState("");
   const [password, setPassword] = useState("");
-  const [hours, setHours] = useState(24 * 7);
+  const [hours, setHours] = useState(
+    EXPIRY_OPTIONS.some((o) => o.hours === defaultHours) ? defaultHours : 24 * 7,
+  );
   const [busy, setBusy] = useState(false);
 
   async function submit(e: React.FormEvent) {
@@ -380,7 +397,9 @@ async function loadRoom(roomId: string) {
     db.from("rm_messages").select("*").eq("room_id", roomId).order("created_at", { ascending: true }).limit(500),
   ]);
   const list = (must(messages) ?? []) as Message[];
+  const settings = await loadRoomsSettings().catch(() => null);
   return {
+    notify: settings?.notify_messages ?? false,
     user: auth.user ? { id: auth.user.id, email: auth.user.email ?? null } : null,
     room: must(room) as Room | null,
     members: (must(members) ?? []) as Member[],
@@ -423,6 +442,7 @@ function RoomView({ roomId }: { roomId: string }) {
       initialMembers={data.members}
       initialMessages={data.messages}
       initialUrls={data.urls}
+      notify={data.notify}
     />
   );
 }
@@ -433,12 +453,14 @@ function Chat({
   initialMembers,
   initialMessages,
   initialUrls,
+  notify,
 }: {
   room: Room;
   user: { id: string; email: string | null };
   initialMembers: Member[];
   initialMessages: Message[];
   initialUrls: Record<string, string>;
+  notify: boolean;
 }) {
   const router = useRouter();
   const [messages, setMessages] = useState<Message[]>(initialMessages);
@@ -476,6 +498,18 @@ function Chat({
           const m = p.new as Message;
           addMessage(m);
           signFiles([m]);
+          // Optional desktop notification (Rooms settings) when the tab is in the background
+          if (
+            notify &&
+            m.user_id !== user.id &&
+            typeof Notification !== "undefined" &&
+            Notification.permission === "granted" &&
+            document.hidden
+          ) {
+            new Notification(`New in ${room.name}`, {
+              body: m.body ? m.body.slice(0, 120) : `${shortName(m.email)} shared ${m.file_name ?? "a file"}`,
+            });
+          }
         },
       )
       .on(
@@ -495,7 +529,7 @@ function Chat({
     return () => {
       db.removeChannel(channel);
     };
-  }, [room.id, signFiles, addMessage]);
+  }, [room.id, room.name, user.id, notify, signFiles, addMessage]);
 
   // Keep the newest message in view
   useEffect(() => {
@@ -734,7 +768,8 @@ function Chat({
           <DialogHeader>
             <DialogTitle className="text-xl">Invite people</DialogTitle>
             <DialogDescription>
-              They sign in to Tracker with Google, open Rooms, press Join and type code{" "}
+              Invite someone by email, or send the link. They sign in with Google, open Rooms and
+              accept the invite, or press Join and type code{" "}
               <b className="font-mono">{room.code}</b>
               {room.has_password ? " plus the room password." : "."}
             </DialogDescription>
@@ -748,6 +783,7 @@ function Chat({
               </Button>
             </div>
           </div>
+          <InviteByEmail roomId={room.id} />
           <div className="grid gap-2">
             <p className="text-sm font-medium">Members</p>
             <ul className="grid gap-1">
@@ -848,5 +884,42 @@ function Bubble({ m, mine, url, onDelete }: { m: Message; mine: boolean; url?: s
         )}
       </div>
     </div>
+  );
+}
+
+/** Invite someone by their Google email; they accept it on their Invites page. */
+function InviteByEmail({ roomId }: { roomId: string }) {
+  const [email, setEmail] = useState("");
+  const [busy, setBusy] = useState(false);
+
+  async function send(e: React.FormEvent) {
+    e.preventDefault();
+    setBusy(true);
+    const { error } = await supabase().rpc("rm_invite", { p_room: roomId, p_email: email });
+    setBusy(false);
+    if (error) return toast.error(roomError(error));
+    toast.success(`Invite sent to ${email.trim().toLowerCase()}. They'll see it under Invites.`);
+    setEmail("");
+    window.dispatchEvent(new Event(ROOMS_INVITES_CHANGED));
+  }
+
+  return (
+    <form onSubmit={send} className="grid gap-2">
+      <Label htmlFor="invite-email">Invite by email</Label>
+      <div className="flex gap-2">
+        <Input
+          id="invite-email"
+          type="email"
+          required
+          value={email}
+          onChange={(e) => setEmail(e.target.value)}
+          placeholder="name@gmail.com"
+          autoComplete="off"
+        />
+        <Button type="submit" disabled={busy || !email.trim()}>
+          {busy ? "Sending…" : "Invite"}
+        </Button>
+      </div>
+    </form>
   );
 }
