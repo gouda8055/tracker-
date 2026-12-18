@@ -22,10 +22,11 @@ export function RemindersShell({ children }: { children: ReactNode }) {
     sidebarExtra: (
       <Link
         href="/reminders/new"
-        className="flex min-h-11 items-center justify-center gap-2 rounded-full bg-primary px-4 font-semibold text-primary-foreground hover:bg-terracotta-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+        aria-label="Add reminder"
+        title="Add reminder"
+        className="grid size-12 place-items-center rounded-full bg-primary text-primary-foreground hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
       >
-        <Plus className="size-5" aria-hidden />
-        Add reminder
+        <Plus className="size-6" aria-hidden />
       </Link>
     ),
     center: (

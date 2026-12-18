@@ -52,7 +52,7 @@ function ProfileForm({ email, initialName, joined }: { email: string; initialNam
       <PageHeader title="Profile" description="Your details, shared by all your apps." />
       <Card>
         <div className="mb-5 flex items-center gap-4">
-          <span className="grid size-16 place-items-center rounded-full bg-espresso text-xl font-bold text-white" aria-hidden>
+          <span className="grid size-16 place-items-center rounded-full bg-espresso text-xl font-bold text-on-espresso" aria-hidden>
             {initials(name || email)}
           </span>
           <div className="min-w-0">

@@ -5,30 +5,37 @@
 @custom-variant dark (&:is(.dark *));
 
 /*
-  DESIGN TOKENS — "cream suite" (all apps share this look).
+  DESIGN TOKENS — "RG dark suite" (dark by default, light switch remembered per device).
   Use these names in components (bg-paper, text-ink, bg-terracotta, text-sage-ink …).
-  The "-ink" versions are darker shades of the same colour, used for TEXT so it
-  passes WCAG AA contrast (4.5:1) on the paper/card backgrounds. The plain versions
-  are for fills, bars, icons and borders.
+  The actual colours live in :root (light) and .dark (dark) below; the theme switch
+  (src/components/shell/theme-toggle.tsx) puts "dark" on <html>.
+  The "-ink" versions are for TEXT so it passes WCAG AA contrast on paper/card.
+  The plain versions are for fills, bars, icons and borders. "espresso" is the main
+  button colour and "on-espresso" the text on it.
 */
 @theme inline {
   /* Brand palette */
-  --color-paper: #fbf8f2;
-  --color-card: #ffffff;
-  --color-line: #e7dfd1;
-  --color-ink: #1f1a14;
-  --color-terracotta: #a07a45; /* caramel accent (fills, bars, icons) */
-  --color-terracotta-ink: #6e5330; /* accent for text */
-  --color-sage: #5e7a55;
-  --color-sage-ink: #4a6343;
-  --color-amber: #c98a1b;
-  --color-amber-ink: #8a5a0a;
-  --color-brick: #a33a2a;
-  /* Cream app frame (sidebar) and espresso buttons */
-  --color-cream: #f7f0e3;
-  --color-cream-deep: #eadcc3;
-  --color-espresso: #2b2118;
-  /* App tiles on the launcher and in the app switcher */
+  --color-paper: var(--paper);
+  --color-card: var(--card);
+  --color-line: var(--line);
+  --color-ink: var(--ink);
+  --color-terracotta: var(--terracotta); /* caramel accent (fills, bars, icons) */
+  --color-terracotta-ink: var(--terracotta-ink); /* accent for text */
+  --color-sage: var(--sage);
+  --color-sage-ink: var(--sage-ink);
+  --color-amber: var(--amber);
+  --color-amber-ink: var(--amber-ink);
+  --color-brick: var(--brick);
+  /* App frame (side rail) and main buttons */
+  --color-cream: var(--cream);
+  --color-cream-deep: var(--cream-deep);
+  --color-espresso: var(--espresso);
+  --color-on-espresso: var(--on-espresso);
+  /* Photo panels (sign-in, launcher hero): always dark with cream text, in both themes */
+  --color-hero: #3a332b;
+  --color-hero-deep: #0e0d0b;
+  --color-hero-text: #ece4d4;
+  /* App tiles on the launcher and in the app switcher (same in both themes) */
   --color-app-tracker: #3b82f6;
   --color-app-tracker-2: #1d4ed8;
   --color-app-rooms: #b8925a;
@@ -59,7 +66,7 @@
 
   /* Fonts (loaded in src/app/layout.tsx) */
   --font-sans: var(--font-inter);
-  --font-heading: var(--font-inter);
+  --font-heading: var(--font-inter-tight);
 
   /* 12px cards = rounded-lg */
   --radius-sm: calc(var(--radius) * 0.5);
@@ -71,24 +78,67 @@
 
 :root {
   --radius: 0.75rem;
-  --background: #fbf8f2; /* paper */
-  --foreground: #1f1a14; /* ink */
+  /* Light theme */
+  --paper: #fbf8f2;
   --card: #ffffff;
-  --card-foreground: #1f1a14;
-  --popover: #ffffff;
-  --popover-foreground: #1f1a14;
-  --primary: #2b2118; /* espresso buttons */
-  --primary-foreground: #ffffff;
+  --line: #e7dfd1;
+  --ink: #1f1a14;
+  --terracotta: #a07a45;
+  --terracotta-ink: #6e5330;
+  --sage: #5e7a55;
+  --sage-ink: #4a6343;
+  --amber: #c98a1b;
+  --amber-ink: #8a5a0a;
+  --brick: #a33a2a;
+  --cream: #f7f0e3;
+  --cream-deep: #eadcc3;
+  --espresso: #2b2118;
+  --on-espresso: #ffffff;
+
+  --background: var(--paper);
+  --foreground: var(--ink);
+  --card-foreground: var(--ink);
+  --popover: var(--card);
+  --popover-foreground: var(--ink);
+  --primary: var(--espresso);
+  --primary-foreground: var(--on-espresso);
   --secondary: #f3ecdf;
-  --secondary-foreground: #1f1a14;
+  --secondary-foreground: var(--ink);
   --muted: #f3ecdf; /* soft hover / chip background */
   --muted-foreground: #6b604f; /* muted text */
   --accent: #f3ecdf;
-  --accent-foreground: #1f1a14;
-  --destructive: #a33a2a; /* brick */
-  --border: #e7dfd1;
+  --accent-foreground: var(--ink);
+  --destructive: var(--brick);
+  --border: var(--line);
   --input: #dcd3c3;
-  --ring: #a07a45;
+  --ring: var(--terracotta);
+  color-scheme: light;
+}
+
+/* Dark theme (default): near-black with warm cream text and cream buttons */
+.dark {
+  --paper: #0e0d0b;
+  --card: #191714;
+  --line: #2b2722;
+  --ink: #ece4d4;
+  --terracotta: #b8925a;
+  --terracotta-ink: #d9c39b;
+  --sage: #7f9e74;
+  --sage-ink: #a3c497;
+  --amber: #d9a03a;
+  --amber-ink: #ebc27a;
+  --brick: #e0806e;
+  --cream: #141210;
+  --cream-deep: #221f1b;
+  --espresso: #ece4d4;
+  --on-espresso: #14120f;
+
+  --secondary: #2a2621;
+  --muted: #2a2621;
+  --muted-foreground: #a89f8f;
+  --accent: #2a2621;
+  --input: #34302a;
+  color-scheme: dark;
 }
 
 @layer base {

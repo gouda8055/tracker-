@@ -85,7 +85,7 @@ export function AccessRequestsPage() {
             onClick={() => setFilter(f.id)}
             className={
               "min-h-11 rounded-full border px-4 text-sm font-medium " +
-              (filter === f.id ? "border-espresso bg-espresso text-white" : "border-line bg-card hover:bg-cream")
+              (filter === f.id ? "border-espresso bg-espresso text-on-espresso" : "border-line bg-card hover:bg-cream")
             }
           >
             {f.label}

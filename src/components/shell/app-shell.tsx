@@ -8,7 +8,8 @@ import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sh
 import { appById, type AppId } from "@/lib/apps";
 import { cn } from "@/lib/utils";
 import { AppSwitcherButton, AppTile } from "./app-switcher";
-import { UserCard } from "./user-card";
+import { RailAvatar } from "./user-card";
+import { ThemeToggle } from "./theme-toggle";
 
 export type ShellItem = {
   href: string;
@@ -43,8 +44,8 @@ export function isItemActive(pathname: string, item: Pick<ShellItem, "href" | "e
 
 /**
  * The frame around every page of an app:
- * - desktop: cream sidebar with the app switcher, the app's name and its own menu
- * - phone: small top bar (switcher + app name) and the app's own bottom bar
+ * - desktop: slim icon rail with the app switcher and the app's own menu
+ * - phone: small top bar (switcher + app name) and the app's own floating bottom bar
  * Apps never list each other in their menus; the switcher is the way between them.
  */
 export function AppShell({ config, children }: { config: ShellConfig; children: ReactNode }) {
@@ -61,7 +62,7 @@ export function AppShell({ config, children }: { config: ShellConfig; children: 
       </Suspense>
       <div className="flex min-w-0 flex-1 flex-col">
         <MobileHeader config={config} />
-        <main id="main" className="mx-auto w-full max-w-5xl flex-1 px-4 pt-6 pb-28 md:px-8 md:pt-10 md:pb-12">
+        <main id="main" className="mx-auto w-full max-w-5xl flex-1 px-4 pt-6 pb-32 md:px-10 md:pt-10 md:pb-12">
           {children}
         </main>
       </div>
@@ -86,46 +87,57 @@ function SidebarWithPath({ config }: { config: ShellConfig }) {
   return <Sidebar config={config} pathname={usePathname()} />;
 }
 
+/**
+ * Desktop: a slim icon rail. Top: app switcher and this app's tile. Middle: the app's own
+ * menu as icons (each has a label for screen readers and a tooltip). Bottom: light/dark
+ * switch and your account.
+ */
 function Sidebar({ config, pathname }: { config: ShellConfig; pathname: string }) {
+  const app = appById(config.app);
   return (
-    <aside className="sticky top-0 hidden h-dvh w-60 shrink-0 flex-col gap-5 overflow-y-auto border-r border-line bg-linear-to-b from-cream to-cream-deep px-4 py-5 md:flex">
-      <div className="flex items-center gap-2.5">
-        <AppSwitcherButton current={config.app} />
-        <AppName id={config.app} className="text-xl" />
-      </div>
-      {config.sidebarExtra}
-      <nav aria-label={appById(config.app).name} className="flex flex-1 flex-col gap-5">
+    <aside className="sticky top-0 hidden h-dvh w-[84px] shrink-0 flex-col items-center gap-3 overflow-y-auto border-r border-line bg-cream py-5 md:flex">
+      <AppSwitcherButton current={config.app} />
+      <Link href={app.href} aria-label={`${app.name} home`} title={app.name} className="grid min-h-11 place-items-center rounded-xl focus-visible:outline-2 focus-visible:outline-ring">
+        <AppTile id={config.app} size="sm" />
+      </Link>
+      {config.sidebarExtra && <div className="flex flex-col items-center gap-2">{config.sidebarExtra}</div>}
+      <span className="my-1 h-px w-8 bg-line" aria-hidden />
+      <nav aria-label={app.name} className="flex flex-1 flex-col items-center gap-4">
         {config.groups.map((group, i) => (
-          <div key={group.label ?? i}>
-            {group.label && (
-              <p className="px-3 pb-2 text-xs font-semibold tracking-wide text-muted-foreground uppercase">{group.label}</p>
-            )}
-            <ul className="flex flex-col gap-1">
-              {group.items.map((item) => {
-                const active = isItemActive(pathname, item);
-                const Icon = item.icon;
-                return (
-                  <li key={item.href}>
-                    <Link
-                      href={item.href}
-                      aria-current={active ? "page" : undefined}
-                      className={cn(
-                        "flex min-h-11 items-center gap-3 rounded-xl px-3 text-[15px] focus-visible:outline-2 focus-visible:outline-ring",
-                        active ? "bg-espresso/10 font-bold text-ink" : "font-medium text-ink hover:bg-espresso/6",
-                      )}
-                    >
-                      <Icon className="size-5" aria-hidden />
-                      <span className="flex-1">{item.label}</span>
-                      <Badge n={item.badge} />
-                    </Link>
-                  </li>
-                );
-              })}
-            </ul>
-          </div>
+          <ul key={group.label ?? i} aria-label={group.label} className="flex flex-col items-center gap-1.5">
+            {group.items.map((item) => {
+              const active = isItemActive(pathname, item);
+              const Icon = item.icon;
+              return (
+                <li key={item.href}>
+                  <Link
+                    href={item.href}
+                    aria-current={active ? "page" : undefined}
+                    title={item.label}
+                    className={cn(
+                      "relative grid size-12 place-items-center rounded-2xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
+                      active ? "bg-espresso text-on-espresso" : "text-muted-foreground hover:bg-muted hover:text-ink",
+                    )}
+                  >
+                    <Icon className="size-5" aria-hidden />
+                    <span className="sr-only">{item.label}</span>
+                    {!!item.badge && (
+                      <span
+                        className="absolute -top-1 -right-1 grid h-5 min-w-5 place-items-center rounded-full bg-amber px-1 text-[11px] font-bold text-hero-deep"
+                        aria-label={`${item.badge} new`}
+                      >
+                        {item.badge}
+                      </span>
+                    )}
+                  </Link>
+                </li>
+              );
+            })}
+          </ul>
         ))}
       </nav>
-      <UserCard />
+      <ThemeToggle />
+      <RailAvatar />
     </aside>
   );
 }
@@ -133,7 +145,7 @@ function Sidebar({ config, pathname }: { config: ShellConfig; pathname: string }
 function Badge({ n }: { n?: number }) {
   if (!n) return null;
   return (
-    <span className="grid h-5.5 min-w-5.5 place-items-center rounded-full bg-amber px-1.5 text-xs font-bold text-ink" aria-label={`${n} new`}>
+    <span className="grid h-5.5 min-w-5.5 place-items-center rounded-full bg-amber px-1.5 text-xs font-bold text-hero-deep" aria-label={`${n} new`}>
       {n}
     </span>
   );
@@ -145,6 +157,7 @@ function MobileHeader({ config }: { config: ShellConfig }) {
       <AppSwitcherButton current={config.app} />
       <AppName id={config.app} className="flex-1 text-lg" />
       {config.headerRight}
+      <ThemeToggle className="border-0" />
     </header>
   );
 }
@@ -166,7 +179,7 @@ function BottomBar({ config, pathname }: { config: ShellConfig; pathname: string
     <>
       <nav
         aria-label={`${appById(config.app).name} menu`}
-        className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-card/95 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden"
+        className="fixed inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-40 overflow-hidden rounded-[26px] border border-line bg-card/95 shadow-lg shadow-black/10 backdrop-blur md:hidden"
       >
         <ul className="grid items-stretch" style={{ gridTemplateColumns: `repeat(${count}, minmax(0, 1fr))` }}>
           {left.map((t) => (
@@ -199,7 +212,7 @@ function BottomBar({ config, pathname }: { config: ShellConfig; pathname: string
                     href={href}
                     onClick={() => setMoreOpen(false)}
                     aria-current={isItemActive(pathname, { href, exact }) ? "page" : undefined}
-                    className="flex min-h-12 items-center gap-3 rounded-xl border border-line bg-card px-3 font-medium hover:bg-muted aria-[current=page]:border-terracotta aria-[current=page]:bg-cream aria-[current=page]:font-bold"
+                    className="flex min-h-12 items-center gap-3 rounded-xl border border-line bg-card px-3 font-medium hover:bg-muted aria-[current=page]:border-terracotta aria-[current=page]:bg-muted aria-[current=page]:font-bold"
                   >
                     <Icon className="size-5" aria-hidden />
                     <span className="flex-1">{label}</span>
@@ -220,7 +233,7 @@ function tabClass(active: boolean) {
     "relative flex min-h-14 w-full flex-col items-center justify-center gap-0.5 text-[11px] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring",
     // Active tab: darker colour + bold + a bar on top (not colour alone)
     active
-      ? "font-bold text-ink before:absolute before:inset-x-3 before:top-0 before:h-0.5 before:rounded-full before:bg-espresso"
+      ? "font-bold text-ink before:absolute before:inset-x-4 before:top-1 before:h-1 before:rounded-full before:bg-espresso"
       : "text-muted-foreground hover:text-ink",
   );
 }
@@ -233,7 +246,7 @@ function Tab({ item, active }: { item: ShellItem; active: boolean }) {
         <span className="relative">
           <Icon className="size-5" aria-hidden />
           {!!item.badge && (
-            <span className="absolute -top-1.5 -right-2.5 grid h-4 min-w-4 place-items-center rounded-full bg-amber px-1 text-[10px] font-bold text-ink">
+            <span className="absolute -top-1.5 -right-2.5 grid h-4 min-w-4 place-items-center rounded-full bg-amber px-1 text-[10px] font-bold text-hero-deep">
               {item.badge}
             </span>
           )}

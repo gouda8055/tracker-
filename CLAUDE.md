@@ -66,23 +66,24 @@ and STOP after each build step: say how to test it and wait for "next".
   Rooms settings), Reminders (src/app/(reminders)/reminders: Overview, Rent, Bills, EMIs & loans,
   Follow-ups, Renewals, Tax dates), Settings (src/app/(account)/account: Profile, Sign-in & security, Apps).
 
-## Design: cream suite (replaces "warm editorial", 18 Dec 2026)
-- Colours: paper #FBF8F2 (background), card #FFFFFF, border #E7DFD1, ink #1F1A14, muted text #6B604F,
-  cream #F7F0E3 → #EADCC3 (sidebar), espresso #2B2118 (primary buttons, white text), caramel accent
-  #A07A45 (token name kept as "terracotta"; text version #6E5330 = "terracotta-ink"), sage (ok/done),
-  amber (near budget/due today), brick (over budget/overdue/delete). App tiles: app-tracker, app-rooms,
-  app-reminders, app-settings tokens.
-- Inter for everything (bold/extra-bold headings), tabular numbers for money.
-- 12–16px rounded cards, thin borders, pill-shaped primary buttons, generous spacing, no heavy shadows.
-- Desktop: cream left sidebar per app (switcher + app name, the app's menu, account card).
-  Phone: top bar (switcher + app name) and the app's own bottom bar (+ "More" sheet when needed).
-  Tracker's "+" opens quick-add: Scan business card, Scan payment screenshot, Add expense, Add income,
-  Add event, Add contact. Reminders' "+" adds a reminder.
+## Design: RG dark suite (replaces "cream suite", 18 Dec 2026)
+- Dark by default with a light/dark switch (src/components/shell/theme-toggle.tsx), remembered per
+  device in localStorage "rg-theme"; a tiny script in src/app/layout.tsx applies it before paint.
+  Colours are CSS variables in src/app/globals.css: :root = light (paper #FBF8F2, card #FFFFFF, line
+  #E7DFD1, ink #1F1A14, espresso #2B2118 buttons) and .dark (paper #0E0D0B, card #191714, line #2B2722,
+  ink #ECE4D4, muted #A89F8F, espresso = cream #ECE4D4 buttons). Text on espresso uses "on-espresso".
+  Photo panels use hero / hero-deep / hero-text (always dark, cream text).
+- Fonts: Inter (body) + Inter Tight (headings, font-heading).
+- Sign-in (/login): split page, form left (invite-only notice), photo panel right (gradient for now).
+  Launcher (/): big photo hero with "Hello, Boss*", floating pill menu (Apps, Search, Account,
+  theme), "Open Tracker", then "Your apps" cards.
+- App frame: desktop = slim icon rail (switcher, app tile, the app's menu as icons with tooltips,
+  theme switch, avatar). Phone = top bar (switcher, app name, theme) + floating rounded bottom bar.
+- Rounded cards (16–28px), thin borders, pill buttons, no heavy shadows.
 - Accessibility: labels on every field, 44px tap targets, WCAG AA contrast, keyboard
-  navigation, colour never the only signal (add icon + word).
+  navigation, colour never the only signal (add icon + word). Icon-only buttons need aria-label + title.
 - Helpful empty states on every list; toast confirmations (with Undo for deletes).
-- Design canvases (reference): launcher https://claude.ai/artifact/2nPdgU2HLLycVTVSEdcyiQ,
-  Rooms https://claude.ai/artifact/6CH7f18aQYQ2WFiyPbMvcg
+- Design canvas (reference): https://claude.ai/artifact/2qGMvYmM82Lia5p49kfC8F
 
 ## Data model (Postgres)
 - projects: name, client_org, budget_inr, status (Planned/Active/On hold/Done), notes
@@ -126,8 +127,8 @@ From now on, stop after each change again and say how to test it.
 - Keep components small and readable; prefer plain functions over clever abstractions.
 - Money/date formatting only through src/lib/format.ts.
 - Colours only through the Tailwind theme tokens in src/app/globals.css — no ad-hoc hex
-  values in components. Tokens: paper, card, line (border), ink, muted-foreground (muted
-  text), cream, cream-deep, espresso, terracotta (caramel), sage, amber, brick (fills/bars/icons) and terracotta-ink, sage-ink,
+  values in components (never text-white on espresso: use text-on-espresso). Tokens: paper, card, line (border), ink, muted-foreground (muted
+  text), cream, cream-deep, espresso, on-espresso, hero, hero-deep, hero-text, terracotta (caramel), sage, amber, brick (fills/bars/icons) and terracotta-ink, sage-ink,
   amber-ink (darker versions for TEXT, needed for AA contrast on paper/card; brick is
   dark enough for text as is). shadcn names (primary, muted, destructive…) map onto these.
 - Buttons and tappable things are at least 44px (h-11 / size-11 / min-h-11).

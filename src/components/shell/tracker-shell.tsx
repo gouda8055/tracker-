@@ -26,12 +26,13 @@ export function TrackerShell({ children }: { children: ReactNode }) {
         <button
           type="button"
           onClick={() => open("right")}
-          className="flex min-h-11 items-center justify-center gap-2 rounded-full bg-primary px-4 font-semibold text-primary-foreground hover:bg-terracotta-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+          aria-label="Add something new"
+          title="Add"
+          className="grid size-12 place-items-center rounded-full bg-primary text-primary-foreground hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
         >
-          <Plus className="size-5" aria-hidden />
-          Add
+          <Plus className="size-6" aria-hidden />
         </button>
-        <SearchButton />
+        <SearchButton compact className="size-12 rounded-2xl" />
       </>
     ),
     center: (
