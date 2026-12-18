@@ -32,6 +32,14 @@ and STOP after each build step: say how to test it and wait for "next".
   always deleted 7 days after upload, even in rooms that never expire; the message stays,
   marked "file removed" (file_deleted_at, migration 20261217000006). Email invites (rm_invites) and
   per-person Rooms settings (rm_user_settings) are in migration 20261218000007.
+- Invite-only (owner's decision, 18 Dec 2026): anyone can sign in with Google, but only accounts
+  approved in public.app_access (status 'approved') can use the apps. Every table has a RESTRICTIVE
+  "Approved accounts only" policy (public.app_is_approved()), rm-files storage too, and the Rooms
+  SECURITY DEFINER functions check it (migration 20261218000008). New tables need the same policy.
+  Unapproved users only see /request-access (tick boxes: terms+privacy, 18+, use of Google name/email),
+  /terms and /privacy (src/proxy.ts, cookie rg_access caches approval 10 min). Admins (is_admin) approve
+  in Settings › Access requests (/account/access). Contact email: NEXT_PUBLIC_CONTACT_EMAIL env var.
+  Bump TERMS_VERSION in src/lib/access.ts when Terms/Privacy change.
 - NEVER store bank account numbers (at most last 4 digits, in notes).
 - Every table: id, user_id, created_at, updated_at, is_sample + RLS (user_id = auth.uid()).
 - Security: links between records must stay within one owner (owner_check triggers);

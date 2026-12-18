@@ -1,14 +1,18 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import { SUPABASE_KEY, SUPABASE_URL, isSupabaseConfigured } from "@/lib/supabase/env";
+import { ACCESS_COOKIE } from "@/lib/access";
 
 // Pages anyone may open without signing in.
-const PUBLIC_PATHS = ["/login", "/auth/"];
+const PUBLIC_PATHS = ["/login", "/auth/", "/terms", "/privacy"];
+// Pages a signed-in person may open before the owner has approved them.
+const WAITING_PATHS = ["/request-access", "/terms", "/privacy", "/auth/"];
 
 /**
  * Runs before every page loads:
  * 1. refreshes your login so you stay signed in
  * 2. sends you to /login if you are not signed in
+ * 3. sends you to /request-access until the owner has approved your account
  */
 export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
@@ -47,7 +51,45 @@ export async function proxy(request: NextRequest) {
   }
   if (signedIn && pathname === "/login") return redirectTo(request, "/");
 
+  // Invite-only: is this account approved? The answer is remembered for 10 minutes in a
+  // cookie so pages stay fast. The cookie only decides which screen you see — the database
+  // itself refuses every read and write from accounts that aren't approved.
+  if (signedIn) {
+    const userId = data.session!.user.id;
+    const waitingPage = WAITING_PATHS.some((p) => pathname === p || pathname.startsWith(p));
+    let approved = request.cookies.get(ACCESS_COOKIE)?.value === userId;
+    if (!approved) {
+      const { data: row } = await supabase
+        .from("app_access")
+        .select("status")
+        .eq("user_id", userId)
+        .maybeSingle();
+      approved = row?.status === "approved";
+      if (approved) {
+        // First visit after approval: create starter categories and settings (safe to repeat)
+        await supabase.rpc("bootstrap_user");
+        response.cookies.set(ACCESS_COOKIE, userId, {
+          httpOnly: true,
+          sameSite: "lax",
+          secure: true,
+          path: "/",
+          maxAge: 600,
+        });
+      } else {
+        response.cookies.delete(ACCESS_COOKIE);
+      }
+    }
+    if (!approved && !waitingPage) return withCookies(redirectTo(request, "/request-access"), response);
+    if (approved && pathname === "/request-access") return withCookies(redirectTo(request, "/"), response);
+  }
+
   return response;
+}
+
+/** Copies refreshed login cookies onto a redirect. */
+function withCookies(target: NextResponse, from: NextResponse) {
+  for (const cookie of from.cookies.getAll()) target.cookies.set(cookie);
+  return target;
 }
 
 function redirectTo(request: NextRequest, path: string) {

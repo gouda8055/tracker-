@@ -1,8 +1,9 @@
 "use client";
 
 import { useState, useSyncExternalStore } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Eye, EyeOff, TriangleAlert } from "lucide-react";
+import { Eye, EyeOff, Sparkles, TriangleAlert } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -69,9 +70,21 @@ export default function LoginPage() {
   return (
     <main className="grid min-h-dvh place-items-center px-4 py-10">
       <div className="w-full max-w-sm rounded-lg border border-line bg-card p-6">
-        <h1 className="text-3xl font-semibold">Tracker</h1>
+        <h1 className="text-3xl font-semibold">Welcome</h1>
         <p className="mt-1 text-muted-foreground">
-          Sign in to your business activity tracker.
+          Money, rooms and reminders. One sign-in.
+        </p>
+
+        <p
+          role="note"
+          className="mt-5 flex gap-2 rounded-lg border border-terracotta/40 bg-terracotta/10 p-3 text-sm"
+        >
+          <Sparkles className="mt-0.5 size-4 shrink-0 text-terracotta-ink" aria-hidden />
+          <span>
+            <strong>Invite only for now.</strong> We haven&apos;t opened the apps to everyone
+            yet. Continue with Google to request access. You can use the apps once your request
+            is approved.
+          </span>
         </p>
 
         {!isSupabaseConfigured && (
@@ -169,8 +182,13 @@ export default function LoginPage() {
 
         <p className="mt-5 border-t border-line pt-4 text-center text-sm text-muted-foreground">
           <strong className="text-ink">New here?</strong> Tap Continue with
-          Google to create your account. Forgot your password? Sign in with
+          Google to request access. Forgot your password? Sign in with
           Google, then set a new one in Settings.
+        </p>
+        <p className="mt-3 text-center text-xs text-muted-foreground">
+          By continuing you agree to our{" "}
+          <Link href="/terms" className="underline hover:text-ink">Terms of use</Link> and{" "}
+          <Link href="/privacy" className="underline hover:text-ink">Privacy policy</Link>.
         </p>
       </div>
     </main>
