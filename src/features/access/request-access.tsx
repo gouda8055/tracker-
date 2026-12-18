@@ -13,6 +13,7 @@ import { supabase } from "@/lib/supabase/client";
 import { useData } from "@/lib/use-data";
 import { formatDate } from "@/lib/format";
 import { TERMS_VERSION } from "@/lib/access";
+import { RgLogo } from "@/components/shell/rg-logo";
 
 type Access = { status: "pending" | "approved" | "declined"; requested_at: string } | null;
 
@@ -80,7 +81,7 @@ export function RequestAccess() {
   return (
     <main className="grid min-h-dvh place-items-center px-4 py-10">
       <div className="w-full max-w-md rounded-2xl border border-line bg-card p-6 md:p-8">
-        <span className="text-sm font-extrabold tracking-tight">RG</span>
+        <RgLogo className="h-7 w-auto text-ink" />
 
         {loading ? (
           <div className="mt-6"><Loading /></div>

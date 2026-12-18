@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import Link from "next/link";
+import { RgLogo } from "@/components/shell/rg-logo";
 import { CONTACT_EMAIL, OPERATOR_NAME, TERMS_UPDATED } from "@/lib/access";
 
 /** Simple reading layout for the Terms and Privacy pages (open to everyone, no sign-in). */
@@ -7,7 +8,7 @@ export function LegalPage({ title, intro, children }: { title: string; intro: st
   return (
     <main className="mx-auto max-w-2xl px-5 py-10 md:py-16">
       <nav className="flex items-center justify-between text-sm">
-        <Link href="/login" className="inline-flex min-h-11 items-center font-extrabold tracking-tight">RG</Link>
+        <Link href="/login" aria-label="RG home" className="inline-flex min-h-11 items-center"><RgLogo className="h-7 w-auto" /></Link>
         <span className="flex gap-4">
           <Link href="/terms" className="inline-flex min-h-11 items-center text-muted-foreground hover:text-ink">Terms</Link>
           <Link href="/privacy" className="inline-flex min-h-11 items-center text-muted-foreground hover:text-ink">Privacy</Link>

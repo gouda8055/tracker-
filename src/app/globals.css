@@ -161,3 +161,29 @@
     font-variant-numeric: tabular-nums;
   }
 }
+
+/* Gentle motion for the sign-in page and launcher (switched off for "reduce motion") */
+@keyframes rg-drift {
+  from { transform: scale(1) translate(0, 0); }
+  to { transform: scale(1.08) translate(-1.5%, -1%); }
+}
+@keyframes rg-glow {
+  0%, 100% { opacity: 0.5; transform: translate(-8%, 0); }
+  50% { opacity: 1; transform: translate(8%, 4%); }
+}
+@keyframes rg-rise {
+  from { opacity: 0; transform: translateY(16px); }
+}
+.rg-drift { animation: rg-drift 20s ease-in-out infinite alternate; transform-origin: 60% 40%; }
+.rg-glow { animation: rg-glow 14s ease-in-out infinite; }
+.rg-rise { animation: rg-rise 0.9s cubic-bezier(0.2, 0.7, 0.2, 1) backwards; }
+.rg-d1 { animation-delay: 0.12s; }
+.rg-d2 { animation-delay: 0.24s; }
+.rg-d3 { animation-delay: 0.36s; }
+.rg-d4 { animation-delay: 0.5s; }
+.rg-press { transition: transform 0.15s ease, opacity 0.15s ease; }
+.rg-press:active { transform: scale(0.98); }
+@media (prefers-reduced-motion: reduce) {
+  .rg-drift, .rg-glow, .rg-rise { animation: none; }
+  .rg-press:active { transform: none; }
+}

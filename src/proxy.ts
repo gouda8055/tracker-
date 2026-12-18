@@ -102,6 +102,6 @@ function redirectTo(request: NextRequest, path: string) {
 export const config = {
   matcher: [
     // Everything except static files, icons, the service worker and the manifest
-    "/((?!_next/static|_next/image|icons/|tesseract/|sw.js|offline.html|manifest.webmanifest|icon.svg|favicon.ico|.*\\.(?:png|jpg|jpeg|svg|webp|ico|js|wasm|gz)$).*)",
+    "/((?!_next/static|_next/image|icons/|media/|tesseract/|sw.js|offline.html|manifest.webmanifest|icon.svg|favicon.ico|.*\\.(?:png|jpg|jpeg|svg|webp|ico|js|wasm|gz|mp4)$).*)",
   ],
 };

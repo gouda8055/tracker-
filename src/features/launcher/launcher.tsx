@@ -4,6 +4,8 @@ import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "reac
 import Link from "next/link";
 import { ArrowRight, Search } from "lucide-react";
 import { ThemeToggle } from "@/components/shell/theme-toggle";
+import { RgLogo } from "@/components/shell/rg-logo";
+import { HeroVideo } from "@/components/shell/hero-video";
 import { AppTile } from "@/components/shell/app-switcher";
 import { displayName, initials } from "@/components/shell/user-card";
 import { APPS, type AppId } from "@/lib/apps";
@@ -117,15 +119,15 @@ export function Launcher() {
         aria-label="Welcome"
         className="relative flex min-h-[560px] flex-col overflow-hidden rounded-[28px] bg-hero text-hero-text md:h-[700px]"
       >
+        <HeroVideo />
         <div
           aria-hidden
-          className="absolute inset-0 bg-[radial-gradient(110%_80%_at_85%_0%,var(--color-app-rooms)_0%,transparent_55%),radial-gradient(80%_70%_at_0%_100%,var(--color-app-rooms-2)_0%,transparent_60%)] opacity-60"
+          className="absolute inset-0 bg-[linear-gradient(180deg,rgb(12_11_9/0.25)_0%,transparent_22%,rgb(12_11_9/0.18)_42%,rgb(12_11_9/0.72)_72%,rgb(12_11_9/0.94)_100%)]"
         />
-        <div aria-hidden className="absolute inset-0 bg-linear-to-b from-hero-deep/35 via-transparent via-30% to-hero-deep/85" />
 
         <div className="relative flex items-start justify-between gap-3 p-4 pt-[max(1rem,env(safe-area-inset-top))] md:p-7">
-          <span className="grid size-12 shrink-0 place-items-center rounded-[14px] bg-hero-text font-heading text-lg font-extrabold text-hero-deep" aria-hidden>
-            RG
+          <span className="grid size-12 shrink-0 place-items-center rounded-[14px] bg-hero-text text-hero-deep">
+            <RgLogo className="h-[22px] w-auto" />
           </span>
           <nav
             aria-label="Launcher"
