@@ -49,8 +49,11 @@ export function ContactsPage() {
   }, [text, q, setParam]);
 
   const { data, loading, error } = useData(async () => {
-    const lookups = await loadLookups();
-    if (tab === "followups") return { lookups, contacts: null, queue: await loadFollowUps(), tagMap: new Map<string, string[]>() };
+    const lookupsPromise = loadLookups();
+    if (tab === "followups") {
+      const [lookups, queue] = await Promise.all([lookupsPromise, loadFollowUps()]);
+      return { lookups, contacts: null, queue, tagMap: new Map<string, string[]>() };
+    }
     let query = supabase().from("contacts").select("*").order("full_name");
     const term = q.trim();
     if (term) {
@@ -62,9 +65,10 @@ export function ContactsPage() {
     if (status) query = query.eq("follow_up_status", status);
     if (event) query = query.eq("met_at_event_id", event);
     if (tag) query = query.in("id", await idsWithTag("contact", tag));
-    const contacts = must(await query) as ContactRow[];
-    return { lookups, contacts, queue: null, tagMap: await tagsFor("contact", contacts.map((c) => c.id)) };
-  }, [tab, q, status, event, tag, company]);
+    const [lookups, res] = await Promise.all([lookupsPromise, query]);
+    const contacts = must(res) as ContactRow[];
+    return { lookups, contacts, queue: null, tagMap: await tagsFor("contact", contacts.map((c) => c.id), lookups.tags) };
+  }, [tab, q, status, event, tag, company], "contacts");
 
   const filtered = Boolean(q || status || event || tag || company);
 

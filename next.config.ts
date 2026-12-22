@@ -57,6 +57,12 @@ const nextConfig: NextConfig = {
         ],
       },
       {
+        // The brain video and its still picture: keep on the device for 30 days.
+        // Give a changed file a new name, or people keep seeing the old one.
+        source: "/media/:path*",
+        headers: [{ key: "Cache-Control", value: "public, max-age=2592000, stale-while-revalidate=86400" }],
+      },
+      {
         // Always fetch the newest service worker
         source: "/sw.js",
         headers: [

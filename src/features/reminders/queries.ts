@@ -24,23 +24,25 @@ export type ChargeWithLease = RentCharge & {
 
 const CHARGE_SELECT = "*, leases(id, property_id, contact_id, properties(id, name), contacts(id, full_name))";
 
-/** Makes sure this month's rent rows exist (safe to call often). */
-export async function generateRent() {
-  const { error } = await supabase().rpc("generate_rent_charges");
+/** Makes sure this month's rent rows exist (safe to call often). Returns how many were added. */
+export async function generateRent(): Promise<number> {
+  const { data, error } = await supabase().rpc("generate_rent_charges");
   if (error) throw new Error(friendlyError(error));
+  return Number(data ?? 0);
 }
 
 /** Unpaid rent that is overdue or due within the next week, oldest first. */
 export async function loadRentDue(): Promise<ChargeWithLease[]> {
-  await generateRent();
-  return must(
-    await supabase()
+  const read = () =>
+    supabase()
       .from("rent_charges")
       .select(CHARGE_SELECT)
       .is("paid_on", null)
       .lte("due_date", addDays(todayISO(), RENT_SOON_DAYS))
-      .order("due_date"),
-  ) as ChargeWithLease[];
+      .order("due_date");
+  // Both at once; almost always nothing new was added, so one trip is enough
+  const [added, first] = await Promise.all([generateRent(), read()]);
+  return must(added > 0 ? await read() : first) as ChargeWithLease[];
 }
 
 export async function loadChargesForLeases(leaseIds: string[]): Promise<RentCharge[]> {
@@ -75,7 +77,7 @@ const SECTION_OF: Record<ReminderKind, AttentionItem["section"] | null> = {
 };
 
 /** Everything across the Reminders section that is overdue or coming up soon. */
-export async function loadAttention(): Promise<AttentionItem[]> {
+export async function loadAttention(followUps = loadFollowUps()): Promise<AttentionItem[]> {
   const today = todayISO();
   const [rent, reminders, queue] = await Promise.all([
     loadRentDue(),
@@ -86,7 +88,7 @@ export async function loadAttention(): Promise<AttentionItem[]> {
       .lte("due_date", addDays(today, 90))
       .order("due_date")
       .then((r) => must(r) as Reminder[]),
-    loadFollowUps(),
+    followUps,
   ]);
   const items: AttentionItem[] = [];
   for (const c of rent) {

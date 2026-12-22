@@ -7,7 +7,8 @@ import { RgLogo } from "@/components/shell/rg-logo";
 import { HeroVideo } from "@/components/shell/hero-video";
 import { displayName, initials } from "@/components/shell/user-card";
 import { APPS, type AppId } from "@/lib/apps";
-import { supabase } from "@/lib/supabase/client";
+import { currentUser, supabase } from "@/lib/supabase/client";
+import { useData } from "@/lib/use-data";
 import { todayISO } from "@/lib/format";
 import { loadAttention } from "@/features/reminders/queries";
 import { cn } from "@/lib/utils";
@@ -75,7 +76,7 @@ async function loadStats(): Promise<Partial<Record<AppId, Stat>>> {
 /** The front door: pick an app. */
 export function Launcher() {
   const [name, setName] = useState("");
-  const [stats, setStats] = useState<Partial<Record<AppId, Stat>>>({});
+  const stats = useData(loadStats, [], "launcher").data ?? {};
   const [query, setQuery] = useState("");
   // Worked out in the browser (the page itself is built ahead of time)
   const hello = useSyncExternalStore(noSubscribe, greeting, () => "Hello");
@@ -83,10 +84,7 @@ export function Launcher() {
 
   useEffect(() => {
     let alive = true;
-    supabase()
-      .auth.getUser()
-      .then(({ data }) => alive && setName(displayName(data.user)));
-    loadStats().then((s) => alive && setStats(s));
+    currentUser().then((user) => alive && setName(displayName(user)));
     const onKey = (e: KeyboardEvent) => {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
         e.preventDefault();

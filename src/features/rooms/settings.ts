@@ -1,6 +1,6 @@
 "use client";
 
-import { supabase } from "@/lib/supabase/client";
+import { currentUser, supabase } from "@/lib/supabase/client";
 
 /** Fired after an invite is sent or answered, so the Invites badge refreshes. */
 export const ROOMS_INVITES_CHANGED = "rooms:invites-changed";
@@ -20,10 +20,10 @@ export async function loadRoomsSettings(): Promise<RoomsSettings> {
 
 export async function saveRoomsSettings(values: RoomsSettings) {
   const db = supabase();
-  const { data } = await db.auth.getUser();
-  if (!data.user) throw new Error("Please sign in again.");
+  const user = await currentUser();
+  if (!user) throw new Error("Please sign in again.");
   const { error } = await db
     .from("rm_user_settings")
-    .upsert({ user_id: data.user.id, ...values, updated_at: new Date().toISOString() });
+    .upsert({ user_id: user.id, ...values, updated_at: new Date().toISOString() });
   if (error) throw new Error(error.message);
 }

@@ -92,7 +92,7 @@ In **Authentication → Sign In / Providers**:
 1. Google Cloud Console (console.cloud.google.com) → create a project → **APIs & Services →
    OAuth consent screen**: External, app name “Tracker”, your email. Publish it (In production).
 2. **Credentials → Create credentials → OAuth client ID** → Web application.
-   - Authorized JavaScript origins: `https://YOUR-SITE` (e.g. `https://tracker.rajugouda.in`)
+   - Authorized JavaScript origins: `https://YOUR-SITE` (e.g. `https://studios.rajugouda.in`)
    - Authorized redirect URIs: `https://YOUR-PROJECT.supabase.co/auth/v1/callback`
 3. Copy the Client ID and Client secret into Supabase → **Authentication → Sign In / Providers →
    Google** → turn it on → Save. The secret goes only into Supabase, never into this repo.

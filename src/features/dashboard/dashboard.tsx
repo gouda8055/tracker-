@@ -34,11 +34,11 @@ import type { ActivityEntry, EventRow, Project } from "@/lib/types";
 import { loadFollowUps } from "@/features/contacts/follow-ups";
 import { loadAttention, type AttentionItem } from "@/features/reminders/queries";
 import { DuePill } from "@/features/reminders/due-pill";
-import { SpendByProjectChart } from "./spend-chart";
+import { SpendByProjectChart } from "./spend-chart-lazy";
 
-async function sumRange(from: string, to: string) {
-  const rows = await selectAllPages<{ amount_inr: number; project_id: string | null }>((a, b) =>
-    supabase().from("expenses").select("amount_inr,project_id").gte("date", from).lte("date", to).order("id").range(a, b),
+async function spendBetween(from: string, to: string) {
+  const rows = await selectAllPages<{ amount_inr: number; project_id: string | null; date: string }>((a, b) =>
+    supabase().from("expenses").select("amount_inr,project_id,date").gte("date", from).lte("date", to).order("id").range(a, b),
   );
   return rows;
 }
@@ -50,22 +50,23 @@ export function Dashboard() {
 
   const { data, loading, error } = useData(async () => {
     const db = supabase();
-    const [thisRows, lastRows, projectsRes, spentAll, settings, queue, eventsRes, contactsRes, activityRes, anyData, reminders] =
+    const followUps = loadFollowUps(); // shared by the follow-ups card and the reminders list
+    const [twoMonths, projectsRes, spentAll, settings, queue, eventsRes, contactsRes, activityRes, reminders] =
       await Promise.all([
-        sumRange(month.from, month.to),
-        sumRange(prev.from, prev.to),
+        spendBetween(prev.from, month.to),
         db.from("projects").select("*").order("name"),
         totalsByProject("expenses"),
         loadSettings(),
-        loadFollowUps(),
+        followUps,
         db.from("events").select("*").gte("start_date", today).order("start_date").limit(3),
         db.from("contacts").select("id", { count: "exact", head: true }).gte("created_at", `${month.from}T00:00:00+05:30`),
         db.from("activity_log").select("*").order("created_at", { ascending: false }).limit(8),
-        db.from("projects").select("id", { count: "exact", head: true }),
         // Reminders never stop the dashboard from loading
-        loadAttention().catch((): AttentionItem[] => []),
+        loadAttention(followUps).catch((): AttentionItem[] => []),
       ]);
     const projects = must(projectsRes) as Project[];
+    const thisRows = twoMonths.filter((r) => r.date >= month.from);
+    const lastRows = twoMonths.filter((r) => r.date < month.from);
     const sum = (rows: { amount_inr: number }[]) => rows.reduce((t, r) => t + Number(r.amount_inr), 0);
 
     // Spend this month per project
@@ -107,9 +108,9 @@ export function Dashboard() {
       backupDue,
       reminders: reminders.filter((r) => r.section !== "follow-ups"),
       lastBackup: settings.last_backup_at,
-      isEmpty: (anyData.count ?? 0) === 0 && thisRows.length === 0 && (activityRes.data ?? []).length === 0,
+      isEmpty: projects.length === 0 && thisRows.length === 0 && (activityRes.data ?? []).length === 0,
     };
-  }, []);
+  }, [], "dashboard");
 
   return (
     <>
@@ -117,7 +118,7 @@ export function Dashboard() {
       {loading && <Loading />}
       {error && <ErrorBox message={error} />}
       {data && (
-        <div className="grid gap-4">
+        <div className="grid grid-cols-[minmax(0,1fr)] gap-4">
           {!data.isEmpty && <ProjectsStrip items={data.activeProjects} warnPct={data.warnPct} />}
 
           {data.backupDue && !data.isEmpty && (

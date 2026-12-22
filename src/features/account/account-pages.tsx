@@ -2,7 +2,6 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { ArrowRight, LogOut, MonitorSmartphone } from "lucide-react";
 import { toast } from "sonner";
 import { PageHeader } from "@/components/page-header";
@@ -82,16 +81,16 @@ function ProfileForm({ email, initialName, joined }: { email: string; initialNam
 
 /** Password and signing out, for all apps at once. */
 export function SecurityPage() {
-  const router = useRouter();
   const [busy, setBusy] = useState<"here" | "all" | null>(null);
 
   async function signOut(scope: "local" | "global") {
     setBusy(scope === "local" ? "here" : "all");
     const { error } = await supabase().auth.signOut({ scope });
-    setBusy(null);
-    if (error) return toast.error(friendlyAuthError(error.message));
-    toast.success(scope === "global" ? "Signed out on all devices" : "Signed out");
-    router.replace("/login");
+    if (error) {
+      setBusy(null);
+      return toast.error(friendlyAuthError(error.message));
+    }
+    window.location.replace("/login"); // full reload: nothing of yours stays on screen or in memory
   }
 
   return (

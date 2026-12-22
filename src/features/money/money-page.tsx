@@ -34,11 +34,11 @@ export function MoneyPage() {
     const lookupsPromise = loadLookups();
     if (tab === "income") {
       const [lookups, rows] = await Promise.all([lookupsPromise, loadIncomes(filters)]);
-      return { lookups, expenses: null, incomes: rows, tagMap: await tagsFor("income", rows.map((r) => r.id)) };
+      return { lookups, expenses: null, incomes: rows, tagMap: await tagsFor("income", rows.map((r) => r.id), lookups.tags) };
     }
     const [lookups, rows] = await Promise.all([lookupsPromise, loadExpenses(filters)]);
-    return { lookups, expenses: rows, incomes: null, tagMap: await tagsFor("expense", rows.map((r) => r.id)) };
-  }, [key]);
+    return { lookups, expenses: rows, incomes: null, tagMap: await tagsFor("expense", rows.map((r) => r.id), lookups.tags) };
+  }, [key], "money");
 
   const hasFilters = Object.entries(filters).some(([, v]) => v);
   const rows = data ? (tab === "income" ? data.incomes : data.expenses) : null;

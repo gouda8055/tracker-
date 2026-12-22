@@ -86,7 +86,7 @@ export function ExcelExportButton({ initialProjectIds = [] }: { initialProjectId
         toast.error("No expenses match these options.");
         return;
       }
-      const [settings, expenseTags] = await Promise.all([loadSettings(), tagsFor("expense", expenses.map((e) => e.id))]);
+      const [settings, expenseTags] = await Promise.all([loadSettings(), tagsFor("expense", expenses.map((e) => e.id), lookups.tags)]);
       const wb = await buildWorkbook({
         projects: usedProjects,
         categories: lookups.categories,

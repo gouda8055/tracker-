@@ -23,6 +23,8 @@ self.addEventListener("activate", (event) => {
     caches
       .keys()
       .then((keys) => Promise.all(keys.filter((k) => k !== CACHE && k !== SHARE_INBOX).map((k) => caches.delete(k))))
+      // Ask for the page while this worker is still waking up (faster opening)
+      .then(() => self.registration.navigationPreload?.enable())
       .then(() => self.clients.claim())
   );
 });
@@ -36,7 +38,9 @@ self.addEventListener("fetch", (event) => {
   // Only page loads get the offline fallback; everything else goes straight to the network.
   if (event.request.mode !== "navigate") return;
   event.respondWith(
-    fetch(event.request).catch(() => caches.match(OFFLINE_URL))
+    Promise.resolve(event.preloadResponse)
+      .then((early) => early || fetch(event.request))
+      .catch(() => caches.match(OFFLINE_URL))
   );
 });
 

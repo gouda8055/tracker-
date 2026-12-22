@@ -8,7 +8,7 @@ export default function TermsPage() {
   return (
     <LegalPage
       title="Terms of use"
-      intro={`These terms cover your use of the RG apps (Tracker, Rooms, Reminders and Settings) at tracker.rajugouda.in, run by ${OPERATOR_NAME}, an individual in India. By requesting access or using the apps you agree to them.`}
+      intro={`These terms cover your use of the RG apps (Tracker, Rooms, Reminders and Settings) at studios.rajugouda.in, run by ${OPERATOR_NAME}, an individual in India. By requesting access or using the apps you agree to them.`}
     >
       <section>
         <h2>1. Early access</h2>

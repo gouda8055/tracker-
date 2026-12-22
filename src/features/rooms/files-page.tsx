@@ -9,7 +9,7 @@ import { EmptyState } from "@/components/empty-state";
 import { ErrorBox, Loading } from "@/components/bits";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { supabase } from "@/lib/supabase/client";
+import { currentUser, supabase } from "@/lib/supabase/client";
 import { useData, must } from "@/lib/use-data";
 import { formatDate } from "@/lib/format";
 import { cn } from "@/lib/utils";
@@ -41,8 +41,8 @@ const FILTERS: { id: Filter; label: string }[] = [
 
 async function loadFiles() {
   const db = supabase();
-  const [{ data: auth }, res] = await Promise.all([
-    db.auth.getUser(),
+  const [user, res] = await Promise.all([
+    currentUser(),
     db
       .from("rm_messages")
       .select("id,room_id,email,file_path,file_name,file_size,file_type,created_at,rm_rooms(name)")
@@ -50,7 +50,7 @@ async function loadFiles() {
       .order("created_at", { ascending: false })
       .limit(300),
   ]);
-  return { files: (must(res) ?? []) as unknown as SharedFile[], myEmail: auth.user?.email ?? "" };
+  return { files: (must(res) ?? []) as unknown as SharedFile[], myEmail: user?.email ?? "" };
 }
 
 function size(b: number | null) {
@@ -77,7 +77,7 @@ function kindOf(type: string | null): Exclude<Filter, "all" | "soon"> {
 
 /** Every file shared in your rooms, newest first. */
 export function SharedFilesPage() {
-  const { data, loading, error } = useData(loadFiles, []);
+  const { data, loading, error } = useData(loadFiles, [], "room-files");
   const [filter, setFilter] = useState<Filter>("all");
   const [query, setQuery] = useState("");
 

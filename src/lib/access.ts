@@ -1,10 +1,10 @@
 // Invite-only access: shared values for the sign-in notice, Request access, Terms and Privacy.
 
 /** Change this date whenever the Terms or Privacy policy change; new requests record it. */
-export const TERMS_VERSION = "2026-12-18";
+export const TERMS_VERSION = "2026-12-22";
 
 /** Shown as "Last updated" on the Terms and Privacy pages. */
-export const TERMS_UPDATED = "18 Dec 2026";
+export const TERMS_UPDATED = "22 Dec 2026";
 
 /** Who runs the site (an individual). */
 export const OPERATOR_NAME = "Rajugouda";

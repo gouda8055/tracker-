@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { supabase } from "@/lib/supabase/client";
+import { currentUser } from "@/lib/supabase/client";
 
 /** First name (or the part before @) of the signed-in person. */
 export function displayName(user: { email?: string | null; user_metadata?: Record<string, unknown> } | null) {
@@ -20,9 +20,7 @@ function useDisplayName() {
   const [name, setName] = useState("");
   useEffect(() => {
     let alive = true;
-    supabase()
-      .auth.getUser()
-      .then(({ data }) => alive && setName(displayName(data.user)));
+    currentUser().then((user) => alive && setName(displayName(user)));
     return () => {
       alive = false;
     };

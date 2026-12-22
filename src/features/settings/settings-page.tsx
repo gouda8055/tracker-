@@ -2,7 +2,6 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { DatabaseBackup, Download, FlaskConical, LogOut, Trash2, Upload } from "lucide-react";
 import { toast } from "sonner";
 import { PageHeader } from "@/components/page-header";
@@ -10,7 +9,7 @@ import { Card, ErrorBox, Loading } from "@/components/bits";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { supabase } from "@/lib/supabase/client";
+import { currentUser, supabase } from "@/lib/supabase/client";
 import { useData } from "@/lib/use-data";
 import { loadSettings } from "@/lib/settings";
 import { loadLookups } from "@/lib/lookups";
@@ -27,10 +26,10 @@ async function loadAll() {
   const [settings, lookups, user, sample] = await Promise.all([
     loadSettings(),
     loadLookups(),
-    supabase().auth.getUser(),
+    currentUser(),
     supabase().from("projects").select("id", { count: "exact", head: true }).eq("is_sample", true),
   ]);
-  return { settings, lookups, email: user.data.user?.email ?? "", hasSample: (sample.count ?? 0) > 0 };
+  return { settings, lookups, email: user?.email ?? "", hasSample: (sample.count ?? 0) > 0 };
 }
 
 function Section({ id, title, children, className }: { id: string; title: string; children: React.ReactNode; className?: string }) {
@@ -47,7 +46,6 @@ function Section({ id, title, children, className }: { id: string; title: string
 }
 
 export function SettingsPage() {
-  const router = useRouter();
   const { data, loading, error, reload } = useData(loadAll, []);
   const [busy, setBusy] = useState<string | null>(null);
 
@@ -182,8 +180,7 @@ export function SettingsPage() {
             variant="outline"
             onClick={async () => {
               await supabase().auth.signOut();
-              router.replace("/login");
-              router.refresh();
+              window.location.replace("/login"); // full reload: nothing of yours stays on screen or in memory
             }}
           >
             <LogOut aria-hidden /> Sign out

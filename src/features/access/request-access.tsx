@@ -72,8 +72,7 @@ export function RequestAccess() {
 
   async function signOut() {
     await supabase().auth.signOut();
-    router.replace("/login");
-    router.refresh();
+    window.location.replace("/login");
   }
 
   const status = data?.access?.status;

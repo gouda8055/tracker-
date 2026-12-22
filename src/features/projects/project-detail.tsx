@@ -25,9 +25,8 @@ export function ProjectDetail() {
   const router = useRouter();
   const { data, loading, error } = useData(async () => {
     const db = supabase();
-    const project = must(await db.from("projects").select("*").eq("id", id).maybeSingle()) as Project | null;
-    if (!project) throw new Error("This project was not found. It may have been deleted.");
-    const [expenses, incomes, events, lookups, settings, tagIds] = await Promise.all([
+    const [found, expenses, incomes, events, lookups, settings, tagIds] = await Promise.all([
+      db.from("projects").select("*").eq("id", id).maybeSingle(),
       db.from("expenses").select("*").eq("project_id", id).order("date", { ascending: false }),
       db.from("incomes").select("*").eq("project_id", id).order("date", { ascending: false }),
       db.from("events").select("*").eq("project_id", id).order("start_date", { ascending: false }),
@@ -35,6 +34,8 @@ export function ProjectDetail() {
       loadSettings(),
       currentTagIds("project", id),
     ]);
+    const project = must(found) as Project | null;
+    if (!project) throw new Error("This project was not found. It may have been deleted.");
     return {
       project,
       expenses: must(expenses) as Expense[],
@@ -44,7 +45,7 @@ export function ProjectDetail() {
       warn: settings.budget_warn_pct,
       tagIds,
     };
-  }, [id]);
+  }, [id], "project");
 
   if (loading) return <Loading />;
   if (error) return <ErrorBox message={error} />;

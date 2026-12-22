@@ -30,15 +30,16 @@ export function ProjectList() {
     let query = supabase().from("projects").select("*").order("created_at", { ascending: false });
     if (status) query = query.eq("status", status);
     if (tag) query = query.in("id", await idsWithTag("project", tag));
-    const projects = must(await query) as Project[];
-    const [spent, settings, lookups, tagMap] = await Promise.all([
+    const [res, spent, settings, lookups] = await Promise.all([
+      query,
       totalsByProject("expenses"),
       loadSettings(),
       loadLookups(),
-      tagsFor("project", projects.map((p) => p.id)),
     ]);
+    const projects = must(res) as Project[];
+    const tagMap = await tagsFor("project", projects.map((p) => p.id), lookups.tags);
     return { projects, spent, warn: settings.budget_warn_pct, lookups, tagMap };
-  }, [status, tag]);
+  }, [status, tag], "projects");
 
   return (
     <>

@@ -1,6 +1,6 @@
 "use client";
 
-import { useSyncExternalStore } from "react";
+import { useEffect, useRef, useSyncExternalStore } from "react";
 import { cn } from "@/lib/utils";
 
 const REDUCE = "(prefers-reduced-motion: reduce)";
@@ -10,13 +10,36 @@ function subscribe(cb: () => void) {
   return () => m.removeEventListener("change", cb);
 }
 
+/** Still picture instead of video: "reduce motion" or the phone's data saver is on. */
+function wantsStill() {
+  const net = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection;
+  return window.matchMedia(REDUCE).matches || Boolean(net?.saveData);
+}
+
 /**
  * The looping brain video behind the sign-in panel and the launcher hero.
  * Silent, plays inline on phones, shows a still frame while it loads.
- * People who turn on "reduce motion" see the still frame only.
+ * Pauses when it is off screen (saves battery); phones get a smaller file.
+ * With "reduce motion" or data saver on, only the still frame shows.
  */
 export function HeroVideo({ className }: { className?: string }) {
-  const still = useSyncExternalStore(subscribe, () => window.matchMedia(REDUCE).matches, () => false);
+  const still = useSyncExternalStore(subscribe, wantsStill, () => false);
+  const ref = useRef<HTMLVideoElement>(null);
+
+  useEffect(() => {
+    const video = ref.current;
+    if (!video) return;
+    const watch = new IntersectionObserver(([entry]) => {
+      if (entry.isIntersecting) video.play().catch(() => {});
+      else video.pause();
+    });
+    watch.observe(video);
+    return () => {
+      watch.disconnect();
+      video.pause();
+    };
+  }, [still]);
+
   const cls = cn("absolute inset-0 size-full object-cover", className);
   if (still) {
     // eslint-disable-next-line @next/next/no-img-element
@@ -24,15 +47,18 @@ export function HeroVideo({ className }: { className?: string }) {
   }
   return (
     <video
-      src="/media/hero.mp4"
+      ref={ref}
       poster="/media/hero-poster.jpg"
       autoPlay
       muted
       loop
       playsInline
-      preload="auto"
+      preload="metadata"
       aria-hidden
       className={cls}
-    />
+    >
+      <source src="/media/hero-sm.mp4" type="video/mp4" media="(max-width: 767px)" />
+      <source src="/media/hero.mp4" type="video/mp4" />
+    </video>
   );
 }

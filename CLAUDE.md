@@ -55,7 +55,7 @@ and STOP after each build step: say how to test it and wait for "next".
 - Never put real images or real personal data in the repo; tests use made-up text.
 
 ## App suite (owner's decision, 18 Dec 2026)
-- tracker.rajugouda.in is a SUITE of separate apps. "/" is the launcher (src/features/launcher). Each app
+- studios.rajugouda.in (since 22 Dec 2026; tracker.rajugouda.in only forwards to it) is a SUITE of separate apps. "/" is the launcher (src/features/launcher). Each app
   opens its own UI with its own menu; menus NEVER list other apps. You switch from the app's own
   icon (AppIconSwitch in src/components/shell/app-switcher.tsx): tap it and the app roller (a scrolling
   row of pills, All apps + every app, current one black) rolls out; owner's decision 22 Dec 2026,
@@ -146,3 +146,9 @@ From now on, stop after each change again and say how to test it.
   they are gitignored. Never load OCR files from a CDN.
 - Tests: `npm test` (vitest). Parsers live in src/lib/ocr/ and src/features/settings/import-parse.ts.
 - useData(load, deps): deps must be plain values (strings/numbers), they are compared as text.
+  A third value (`cacheAs`) keeps a list page's last data in memory so it reopens instantly; use it on
+  lists and read-only pages, NEVER on forms (they would start from old values).
+- Speed: the database is far away (Tokyo), so each trip costs more than the query. Ask for things
+  together (Promise.all), never one after another. Who is signed in: currentUser() (no trip), not auth.getUser().
+- New RLS policies: write (select public.app_is_approved()) and (select auth.uid()), with the select.
+- Files in public/media are kept on devices for 30 days: give a changed file a new name.

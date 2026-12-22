@@ -85,11 +85,11 @@ function SidebarWithPath({ config }: { config: ShellConfig }) {
 function Sidebar({ config, pathname }: { config: ShellConfig; pathname: string }) {
   const app = appById(config.app);
   return (
-    <aside className="sticky top-5 hidden h-[calc(100dvh-2.5rem)] w-[104px] shrink-0 flex-col items-center gap-2 overflow-y-auto rounded-[34px] bg-card py-5 md:flex">
+    <aside className="sticky top-5 z-30 hidden h-[calc(100dvh-2.5rem)] w-[104px] shrink-0 flex-col items-center gap-2 rounded-[34px] bg-card py-5 md:flex">
       <AppIconSwitch current={config.app} variant="rail" />
       {config.sidebarExtra && <div className="flex flex-col items-center gap-2">{config.sidebarExtra}</div>}
       <span className="my-1 h-px w-10 bg-line" aria-hidden />
-      <nav aria-label={app.name} className="flex flex-1 flex-col items-center gap-3">
+      <nav aria-label={app.name} className="flex min-h-0 w-full flex-1 flex-col items-center gap-3 overflow-y-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
         {config.groups.map((group, i) => (
           <ul key={group.label ?? i} aria-label={group.label} className="flex flex-col items-center gap-0.5">
             {group.items.map((item) => {
@@ -140,7 +140,7 @@ function Badge({ n }: { n?: number }) {
 
 function MobileHeader({ config }: { config: ShellConfig }) {
   return (
-    <header className="sticky top-0 z-30 bg-paper/95 px-4 pt-[env(safe-area-inset-top)] backdrop-blur md:hidden">
+    <header className="sticky top-0 z-30 bg-paper px-4 pt-[env(safe-area-inset-top)] md:hidden">
       <div className="flex min-h-16 items-center gap-2">
         <AppIconSwitch current={config.app} variant="bar" />
         {config.headerRight}

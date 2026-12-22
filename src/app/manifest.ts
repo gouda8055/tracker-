@@ -11,8 +11,8 @@ export default function manifest(): MetadataRoute.Manifest {
     scope: "/",
     display: "standalone",
     orientation: "portrait",
-    background_color: "#0E0D0B",
-    theme_color: "#0E0D0B",
+    background_color: "#E9ECF4",
+    theme_color: "#E9ECF4",
     share_target: {
       action: "/share-target",
       method: "POST",

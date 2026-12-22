@@ -1,5 +1,5 @@
 import { createServerClient } from "@supabase/ssr";
-import { NextResponse, type NextRequest } from "next/server";
+import { NextResponse, type NextFetchEvent, type NextRequest } from "next/server";
 import { SUPABASE_KEY, SUPABASE_URL, isSupabaseConfigured } from "@/lib/supabase/env";
 import { ACCESS_COOKIE } from "@/lib/access";
 
@@ -14,7 +14,7 @@ const WAITING_PATHS = ["/request-access", "/terms", "/privacy", "/auth/"];
  * 2. sends you to /login if you are not signed in
  * 3. sends you to /request-access until the owner has approved your account
  */
-export async function proxy(request: NextRequest) {
+export async function proxy(request: NextRequest, event: NextFetchEvent) {
   const { pathname } = request.nextUrl;
   const isPublic = PUBLIC_PATHS.some((p) => pathname === p || pathname.startsWith(p));
 
@@ -66,8 +66,9 @@ export async function proxy(request: NextRequest) {
         .maybeSingle();
       approved = row?.status === "approved";
       if (approved) {
-        // First visit after approval: create starter categories and settings (safe to repeat)
-        await supabase.rpc("bootstrap_user");
+        // First visit after approval: create starter categories and settings (safe to repeat).
+        // Runs in the background so the page doesn't wait for it.
+        event.waitUntil(Promise.resolve(supabase.rpc("bootstrap_user")));
         response.cookies.set(ACCESS_COOKIE, userId, {
           httpOnly: true,
           sameSite: "lax",

@@ -31,12 +31,13 @@ export function EventsPage() {
   const today = todayISO();
 
   const { data, loading, error, reload } = useData(async () => {
+    const lookupsPromise = loadLookups();
     let q = supabase().from("events").select("*").order("start_date");
     if (tag) q = q.in("id", await idsWithTag("event", tag));
-    const events = must(await q) as EventRow[];
-    const [lookups, tagMap] = await Promise.all([loadLookups(), tagsFor("event", events.map((e) => e.id))]);
-    return { events, lookups, tagMap };
-  }, [tag]);
+    const [lookups, res] = await Promise.all([lookupsPromise, q]);
+    const events = must(res) as EventRow[];
+    return { events, lookups, tagMap: await tagsFor("event", events.map((e) => e.id), lookups.tags) };
+  }, [tag], "events");
 
   const isPast = (e: EventRow) => (e.end_date ?? e.start_date) < today;
   const upcoming = data?.events.filter((e) => !isPast(e)) ?? [];

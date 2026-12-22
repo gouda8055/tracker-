@@ -27,13 +27,14 @@ export function ContactDetail() {
   const router = useRouter();
   const { data, loading, error, reload } = useData(async () => {
     const db = supabase();
-    const contact = must(await db.from("contacts").select("*").eq("id", id).maybeSingle()) as ContactRow | null;
-    if (!contact) throw new Error("This contact was not found. It may have been deleted.");
-    const [interactions, lookups, tagIds] = await Promise.all([
+    const [found, interactions, lookups, tagIds] = await Promise.all([
+      db.from("contacts").select("*").eq("id", id).maybeSingle(),
       db.from("interactions").select("*").eq("contact_id", id).order("date", { ascending: false }).order("created_at", { ascending: false }),
       loadLookups(),
       currentTagIds("contact", id),
     ]);
+    const contact = must(found) as ContactRow | null;
+    if (!contact) throw new Error("This contact was not found. It may have been deleted.");
     return { contact, interactions: must(interactions) as Interaction[], lookups, tagIds };
   }, [id]);
 

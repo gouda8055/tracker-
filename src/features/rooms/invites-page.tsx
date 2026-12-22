@@ -35,7 +35,7 @@ const who = (email: string | null) => (email ? email.split("@")[0] : "Someone");
 /** Rooms people invited you to by email. */
 export function InvitesPage() {
   const router = useRouter();
-  const { data, loading, error, reload } = useData(loadInvites, []);
+  const { data, loading, error, reload } = useData(loadInvites, [], "invites");
   const [busy, setBusy] = useState<string | null>(null);
 
   async function respond(invite: Invite, accept: boolean) {

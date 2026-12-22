@@ -31,7 +31,7 @@ export function ReminderListPage({ kind }: { kind: ReminderKind }) {
   const { data, loading, error, reload } = useData(async () => {
     const [rows, lookups] = await Promise.all([loadReminders(kind), loadLookups()]);
     return { rows, lookups };
-  }, [kind]);
+  }, [kind], "reminder-list");
 
   const active = data?.rows.filter((r) => r.status === "active") ?? [];
   const finished = data?.rows.filter((r) => r.status === "done") ?? [];

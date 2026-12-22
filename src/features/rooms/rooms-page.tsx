@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { memo, useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import {
@@ -29,7 +29,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { supabase } from "@/lib/supabase/client";
+import { currentUser, supabase } from "@/lib/supabase/client";
 import { SUPABASE_URL } from "@/lib/supabase/env";
 import { useData, must } from "@/lib/use-data";
 import { formatDate } from "@/lib/format";
@@ -62,6 +62,8 @@ type Message = {
   file_type: string | null;
   file_deleted_at: string | null;
   created_at: string;
+  /** On screen already, still on its way to the database */
+  sending?: boolean;
 };
 
 const BUCKET = "rm-files";
@@ -147,20 +149,20 @@ export function RoomsPage() {
 }
 
 async function loadRooms() {
-  const { data: auth } = await supabase().auth.getUser();
-  const rooms = must(
-    await supabase()
+  const [user, rooms, settings] = await Promise.all([
+    currentUser(),
+    supabase()
       .from("rm_rooms")
       .select("id,code,name,owner_id,has_password,expires_at,created_at")
       .order("created_at", { ascending: false }),
-  ) as Room[];
-  const settings = await loadRoomsSettings().catch(() => null);
-  return { rooms, userId: auth.user?.id ?? "", defaultHours: settings?.default_expiry_hours ?? 24 * 7 };
+    loadRoomsSettings().catch(() => null),
+  ]);
+  return { rooms: must(rooms) as Room[], userId: user?.id ?? "", defaultHours: settings?.default_expiry_hours ?? 24 * 7 };
 }
 
 function RoomList({ joinCode }: { joinCode: string | null }) {
   const router = useRouter();
-  const { data, loading, error } = useData(loadRooms, []);
+  const { data, loading, error } = useData(loadRooms, [], "rooms");
   const [createOpen, setCreateOpen] = useState(false);
   const [joinOpen, setJoinOpen] = useState(Boolean(joinCode));
 
@@ -390,17 +392,17 @@ function JoinRoomDialog({
 
 async function loadRoom(roomId: string) {
   const db = supabase();
-  const [{ data: auth }, room, members, messages] = await Promise.all([
-    db.auth.getUser(),
+  const [user, room, members, messages, settings] = await Promise.all([
+    currentUser(),
     db.from("rm_rooms").select("id,code,name,owner_id,has_password,expires_at,created_at").eq("id", roomId).maybeSingle(),
     db.from("rm_members").select("user_id,email,role,joined_at").eq("room_id", roomId).order("joined_at"),
-    db.from("rm_messages").select("*").eq("room_id", roomId).order("created_at", { ascending: true }).limit(500),
+    db.from("rm_messages").select("*").eq("room_id", roomId).order("created_at", { ascending: false }).limit(500),
+    loadRoomsSettings().catch(() => null),
   ]);
-  const list = (must(messages) ?? []) as Message[];
-  const settings = await loadRoomsSettings().catch(() => null);
+  const list = ((must(messages) ?? []) as Message[]).reverse(); // the newest 500, oldest first
   return {
     notify: settings?.notify_messages ?? false,
-    user: auth.user ? { id: auth.user.id, email: auth.user.email ?? null } : null,
+    user: user ? { id: user.id, email: user.email ?? null } : null,
     room: must(room) as Room | null,
     members: (must(members) ?? []) as Member[],
     messages: list,
@@ -419,10 +421,17 @@ async function signedUrls(list: Message[]): Promise<Record<string, string>> {
 }
 
 function RoomView({ roomId }: { roomId: string }) {
-  const { data, loading, error } = useData(() => loadRoom(roomId), [roomId]);
+  const { data, loading, error, reload } = useData(() => loadRoom(roomId), [roomId]);
+
+  // Phones cut the live connection in the background: catch up when you come back
+  useEffect(() => {
+    const onShow = () => document.visibilityState === "visible" && reload();
+    document.addEventListener("visibilitychange", onShow);
+    return () => document.removeEventListener("visibilitychange", onShow);
+  }, [reload]);
 
   if (loading) return <Loading />;
-  if (error) return <ErrorBox message={error} />;
+  if (error && !data) return <ErrorBox message={error} />;
   if (!data?.room || !data.user) {
     return (
       <EmptyState
@@ -477,9 +486,28 @@ function Chat({
   const isOwner = room.owner_id === user.id;
   const inviteLink = typeof window === "undefined" ? "" : `${window.location.origin}/rooms?join=${room.code}`;
 
+  // Adds a message, or replaces the "Sending…" copy of it with the saved one
   const addMessage = useCallback((m: Message) => {
-    setMessages((list) => (list.some((x) => x.id === m.id) ? list : [...list, m]));
+    setMessages((list) => (list.some((x) => x.id === m.id) ? list.map((x) => (x.id === m.id ? m : x)) : [...list, m]));
   }, []);
+
+  // The room was loaded again (e.g. back from another app): show what was missed
+  const [loaded, setLoaded] = useState(initialMessages);
+  if (loaded !== initialMessages) {
+    setLoaded(initialMessages);
+    const known = new Set(initialMessages.map((m) => m.id));
+    const newest = initialMessages.at(-1)?.created_at ?? "9999";
+    const wasThere = new Set(loaded.map((m) => m.id));
+    setMessages((list) => {
+      const shown = new Set(list.map((m) => m.id));
+      return [
+        // a message you just deleted (still in Undo) was there before but isn't shown: keep it hidden
+        ...initialMessages.filter((m) => shown.has(m.id) || !wasThere.has(m.id)),
+        ...list.filter((m) => !known.has(m.id) && (m.sending || m.created_at > newest)),
+      ];
+    });
+    setUrls((u) => ({ ...u, ...initialUrls }));
+  }
 
   const signFiles = useCallback(async (list: Message[]) => {
     const fresh = await signedUrls(list);
@@ -541,13 +569,23 @@ function Chat({
     const body = text.trim();
     if (!body) return;
     setText("");
-    const { data, error } = await supabase()
-      .from("rm_messages")
-      .insert({ room_id: room.id, user_id: user.id, email: user.email, body })
-      .select()
-      .single();
+    // Show it straight away; the saved copy (same id) replaces it a moment later
+    const id = crypto.randomUUID();
+    const row = { id, room_id: room.id, user_id: user.id, email: user.email, body };
+    addMessage({
+      ...row,
+      file_path: null,
+      file_name: null,
+      file_size: null,
+      file_type: null,
+      file_deleted_at: null,
+      created_at: new Date().toISOString(),
+      sending: true,
+    });
+    const { data, error } = await supabase().from("rm_messages").insert(row).select().single();
     if (error) {
-      setText(body);
+      setMessages((list) => list.filter((x) => x.id !== id));
+      setText((now) => now || body);
       return toast.error(roomError(error));
     }
     addMessage(data as Message);
@@ -600,7 +638,7 @@ function Chat({
   }
 
   // Delete with Undo: hide the message now, really delete it after 6 seconds
-  function deleteMessage(m: Message) {
+  const deleteMessage = useCallback((m: Message) => {
     hidden.current.add(m.id);
     setMessages((list) => list.filter((x) => x.id !== m.id));
     const timer = setTimeout(async () => {
@@ -623,7 +661,7 @@ function Chat({
         },
       },
     });
-  }
+  }, []);
 
   async function leaveOrDelete() {
     setConfirmOpen(false);
@@ -699,7 +737,7 @@ function Chat({
             m={m}
             mine={m.user_id === user.id}
             url={m.file_path ? urls[m.file_path] : undefined}
-            onDelete={() => deleteMessage(m)}
+            onDelete={deleteMessage}
           />
         ))}
         {uploading.map((u) => (
@@ -824,7 +862,8 @@ function Chat({
   );
 }
 
-function Bubble({ m, mine, url, onDelete }: { m: Message; mine: boolean; url?: string; onDelete: () => void }) {
+/** One message. memo: typing in the box doesn't redraw every message. */
+const Bubble = memo(function Bubble({ m, mine, url, onDelete }: { m: Message; mine: boolean; url?: string; onDelete: (m: Message) => void }) {
   const isImage = m.file_type?.startsWith("image/");
   const isVideo = m.file_type?.startsWith("video/");
   const FileIcon = isImage ? ImageIcon : isVideo ? Video : FileText;
@@ -832,7 +871,7 @@ function Bubble({ m, mine, url, onDelete }: { m: Message; mine: boolean; url?: s
   return (
     <div className={cn("flex max-w-[88%] flex-col gap-1 md:max-w-[75%]", mine ? "items-end self-end" : "items-start self-start")}>
       <p className="px-1 text-xs text-muted-foreground">
-        {mine ? "You" : shortName(m.email)} · {timeLabel(m.created_at)}
+        {mine ? "You" : shortName(m.email)} · {m.sending ? "Sending…" : timeLabel(m.created_at)}
       </p>
       <div className={cn("max-w-full rounded-lg border px-3 py-2", mine ? "border-terracotta/30 bg-terracotta/10" : "border-line bg-paper")}>
         {m.file_path && (
@@ -840,7 +879,7 @@ function Bubble({ m, mine, url, onDelete }: { m: Message; mine: boolean; url?: s
             {isImage && url && (
               <a href={url} target="_blank" rel="noreferrer">
                 {/* eslint-disable-next-line @next/next/no-img-element -- private, short-lived file link */}
-                <img src={url} alt={m.file_name ?? "Shared image"} className="max-h-72 max-w-full rounded-md" />
+                <img src={url} alt={m.file_name ?? "Shared image"} decoding="async" className="max-h-72 max-w-full rounded-md" />
               </a>
             )}
             {isVideo && url && <video src={url} controls className="max-h-72 max-w-full rounded-md" />}
@@ -876,15 +915,15 @@ function Bubble({ m, mine, url, onDelete }: { m: Message; mine: boolean; url?: s
             <Copy aria-hidden /> Copy
           </Button>
         )}
-        {mine && (
-          <Button variant="ghost" size="sm" className="h-11 px-2 text-brick" onClick={onDelete}>
+        {mine && !m.sending && (
+          <Button variant="ghost" size="sm" className="h-11 px-2 text-brick" onClick={() => onDelete(m)}>
             <Trash2 aria-hidden /> Delete
           </Button>
         )}
       </div>
     </div>
   );
-}
+});
 
 /** Invite someone by their Google email; they accept it on their Invites page. */
 function InviteByEmail({ roomId }: { roomId: string }) {

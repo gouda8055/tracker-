@@ -14,7 +14,7 @@ import { SECTIONS } from "./sections";
 import { DuePill } from "./due-pill";
 
 export function RemindersOverview() {
-  const { data, loading, error } = useData(loadAttention, []);
+  const { data, loading, error } = useData(() => loadAttention(), [], "reminders");
   const today = todayISO();
 
   const counts = (section: AttentionItem["section"]) => {

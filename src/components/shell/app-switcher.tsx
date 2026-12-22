@@ -162,7 +162,7 @@ export function AppIconSwitch({ current, variant }: { current: AppId; variant: "
 
   const label = open ? "Close app switcher" : `${app.name}: switch app`;
   return (
-    <div ref={box} className={cn("relative", variant === "bar" && "min-w-0 flex-1")}>
+    <div ref={box} className={variant === "bar" ? "min-w-0 flex-1" : "relative"}>
       <button
         type="button"
         onClick={() => setOpen((o) => !o)}
@@ -187,7 +187,7 @@ export function AppIconSwitch({ current, variant }: { current: AppId; variant: "
           className={cn(
             "animate-in fade-in z-50 motion-reduce:animate-none",
             variant === "bar"
-              ? "slide-in-from-top-2 fixed inset-x-0 bg-paper/95 px-4 pt-1 pb-3 backdrop-blur duration-200"
+              ? "slide-in-from-top-2 absolute inset-x-0 top-full bg-paper px-4 pt-1 pb-3 shadow-lg shadow-black/5 duration-200"
               : "slide-in-from-left-3 absolute top-0 left-full ml-4 w-max max-w-[min(720px,calc(100vw-160px))] rounded-full bg-card p-1.5 shadow-xl shadow-black/10 duration-200",
           )}
         >

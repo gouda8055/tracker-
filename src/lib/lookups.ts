@@ -52,10 +52,10 @@ export async function idsWithTag(entityType: EntityType, tagId: string): Promise
   return (data ?? []).map((r) => r.entity_id as string);
 }
 
-/** Tag ids per record, for showing tag chips in lists. */
-export async function tagsFor(entityType: EntityType, ids: string[]): Promise<Map<string, string[]>> {
+/** Tag ids per record, for showing tag chips in lists. `allTags`: your tags; none = nothing to look up. */
+export async function tagsFor(entityType: EntityType, ids: string[], allTags: unknown[]): Promise<Map<string, string[]>> {
   const map = new Map<string, string[]>();
-  if (!ids.length) return map;
+  if (!ids.length || !allTags.length) return map;
   const { data } = await supabase()
     .from("entity_tags")
     .select("entity_id,tag_id")

@@ -46,7 +46,7 @@ async function loadTags() {
 
 export function TagsPage() {
   const highlight = useSearchParams().get("tag");
-  const { data, loading, error, reload } = useData(loadTags, []);
+  const { data, loading, error, reload } = useData(loadTags, [], "tags");
   const [newName, setNewName] = useState("");
   const [editing, setEditing] = useState<string | null>(null);
   const [editName, setEditName] = useState("");

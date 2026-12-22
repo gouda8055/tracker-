@@ -2,14 +2,15 @@ import type { Metadata, Viewport } from "next";
 import { Inter, Inter_Tight, Outfit } from "next/font/google";
 import { Toaster } from "@/components/ui/sonner";
 import { ServiceWorkerRegister } from "@/components/shell/service-worker-register";
+import { SUPABASE_URL } from "@/lib/supabase/env";
 import "./globals.css";
 
 // Apps: Outfit for everything
-const outfit = Outfit({ variable: "--font-outfit", subsets: ["latin"], weight: ["400", "500", "600", "700", "800"] });
-// Sign-in page: Inter + Inter Tight
-const inter = Inter({ variable: "--font-inter", subsets: ["latin"] });
+const outfit = Outfit({ variable: "--font-outfit", subsets: ["latin"] });
+// Sign-in page only: Inter + Inter Tight (not downloaded early on every page)
+const inter = Inter({ variable: "--font-inter", subsets: ["latin"], preload: false });
 // Big headings
-const interTight = Inter_Tight({ variable: "--font-inter-tight", subsets: ["latin"], weight: ["600", "700", "800"] });
+const interTight = Inter_Tight({ variable: "--font-inter-tight", subsets: ["latin"], weight: ["600", "700", "800"], preload: false });
 
 // Runs before the page shows. Only the sign-in page has its own look (dark unless this
 // device chose light); every app uses the periwinkle look. See theme-scope.tsx.
@@ -39,6 +40,8 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       suppressHydrationWarning
     >
       <head>
+        {/* Opens the line to the database while the page is still loading */}
+        {SUPABASE_URL && <link rel="preconnect" href={SUPABASE_URL} crossOrigin="anonymous" />}
         <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
       </head>
       <body className="min-h-full">

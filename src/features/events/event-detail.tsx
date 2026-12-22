@@ -32,15 +32,16 @@ export function EventDetail() {
   const router = useRouter();
   const { data, loading, error, reload } = useData(async () => {
     const db = supabase();
-    const event = must(await db.from("events").select("*").eq("id", id).maybeSingle()) as EventRow | null;
-    if (!event) throw new Error("This event was not found. It may have been deleted.");
-    const [outcomes, expenses, people, lookups, tagIds] = await Promise.all([
+    const [found, outcomes, expenses, people, lookups, tagIds] = await Promise.all([
+      db.from("events").select("*").eq("id", id).maybeSingle(),
       db.from("event_outcomes").select("*").eq("event_id", id).order("created_at"),
       db.from("expenses").select("*").eq("event_id", id).order("date", { ascending: false }),
       db.from("contacts").select("id,full_name,company,role,follow_up_status").eq("met_at_event_id", id).order("full_name"),
       loadLookups(),
       currentTagIds("event", id),
     ]);
+    const event = must(found) as EventRow | null;
+    if (!event) throw new Error("This event was not found. It may have been deleted.");
     return {
       event,
       outcomes: must(outcomes) as EventOutcome[],

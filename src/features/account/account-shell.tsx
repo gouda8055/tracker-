@@ -11,13 +11,11 @@ export const ACCESS_REQUESTS_CHANGED = "rg:access-requests-changed";
 /** For admins: how many access requests are waiting. null = not an admin. */
 async function pendingRequests(): Promise<number | null> {
   const db = supabase();
-  const { data: isAdmin } = await db.rpc("app_is_admin");
-  if (!isAdmin) return null;
-  const { count } = await db
-    .from("app_access")
-    .select("user_id", { count: "exact", head: true })
-    .eq("status", "pending");
-  return count ?? 0;
+  const [{ data: isAdmin }, { count }] = await Promise.all([
+    db.rpc("app_is_admin"),
+    db.from("app_access").select("user_id", { count: "exact", head: true }).eq("status", "pending"),
+  ]);
+  return isAdmin ? (count ?? 0) : null;
 }
 
 /** The Settings app's frame: settings for your whole account, across all apps. */

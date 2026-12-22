@@ -8,7 +8,7 @@ export default function PrivacyPage() {
   return (
     <LegalPage
       title="Privacy policy"
-      intro={`This explains what personal data the RG apps (tracker.rajugouda.in) collect, why, and your rights under India's Digital Personal Data Protection Act, 2023. The apps are run by ${OPERATOR_NAME}, an individual, who decides how this data is used.`}
+      intro={`This explains what personal data the RG apps (studios.rajugouda.in) collect, why, and your rights under India's Digital Personal Data Protection Act, 2023. The apps are run by ${OPERATOR_NAME}, an individual, who decides how this data is used.`}
     >
       <section>
         <h2>1. What we collect</h2>

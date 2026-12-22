@@ -3,14 +3,13 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { FileText, Mail, MessagesSquare, Settings } from "lucide-react";
 import { AppShell, type ShellConfig } from "@/components/shell/app-shell";
-import { supabase } from "@/lib/supabase/client";
+import { currentUser, supabase } from "@/lib/supabase/client";
 import { ROOMS_INVITES_CHANGED } from "./settings";
 
 /** How many invites are waiting for the signed-in person. */
 async function countPendingInvites(): Promise<number> {
   const db = supabase();
-  const { data } = await db.auth.getUser();
-  const email = data.user?.email?.toLowerCase();
+  const email = (await currentUser())?.email?.toLowerCase();
   if (!email) return 0;
   const { count } = await db
     .from("rm_invites")
