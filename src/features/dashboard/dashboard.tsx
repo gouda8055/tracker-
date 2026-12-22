@@ -88,7 +88,13 @@ export function Dashboard() {
       !settings.last_backup_at ||
       Date.now() - new Date(settings.last_backup_at).getTime() > settings.backup_reminder_days * 86400000;
 
+    const activeProjects = projects
+      .filter((p) => p.status !== "Done")
+      .map((p) => ({ project: p, spent: spentAll.get(p.id) ?? 0 }))
+      .sort((a, b) => (a.project.status === "Active" ? 0 : 1) - (b.project.status === "Active" ? 0 : 1));
+
     return {
+      activeProjects,
       thisTotal: sum(thisRows),
       lastTotal: sum(lastRows),
       chart,
@@ -112,6 +118,8 @@ export function Dashboard() {
       {error && <ErrorBox message={error} />}
       {data && (
         <div className="grid gap-4">
+          {!data.isEmpty && <ProjectsStrip items={data.activeProjects} warnPct={data.warnPct} />}
+
           {data.backupDue && !data.isEmpty && (
             <div role="status" className="flex flex-wrap items-center gap-3 rounded-lg border border-amber bg-amber/10 p-4">
               <DatabaseBackup className="size-5 text-amber-ink" aria-hidden />
@@ -302,6 +310,82 @@ function WhitePill({ icon: Icon, children }: { icon: LucideIcon; children: React
     <span className="inline-flex items-center gap-1 rounded-full bg-white/70 px-2.5 py-1 text-xs font-semibold">
       <Icon className="size-3.5" aria-hidden />
       {children}
+    </span>
+  );
+}
+
+const PROJECT_COLOURS = ["bg-pink", "bg-peri", "bg-orange", "bg-card"];
+
+/** Projects first: one coloured card per open project, with a ring for budget used. */
+function ProjectsStrip({ items, warnPct }: { items: { project: Project; spent: number }[]; warnPct: number }) {
+  return (
+    <section aria-labelledby="dash-projects">
+      <div className="mb-3 flex items-baseline justify-between gap-2">
+        <h2 id="dash-projects" className="text-xl font-semibold">Projects</h2>
+        <Link href="/projects" className="inline-flex min-h-11 items-center text-sm font-medium text-peri-ink underline">
+          {items.length ? `${items.length} open · all projects` : "All projects"}
+        </Link>
+      </div>
+      {items.length === 0 ? (
+        <div className="flex flex-wrap items-center gap-3 rounded-[28px] bg-card p-5">
+          <FolderKanban className="size-5" aria-hidden />
+          <p className="flex-1">No open projects. Add one to track its budget here.</p>
+          <Link href="/projects/new" className={buttonVariants()}>Add a project</Link>
+        </div>
+      ) : (
+        <ul className="-mx-4 flex snap-x gap-3 overflow-x-auto px-4 pb-1 md:mx-0 md:grid md:grid-cols-3 md:overflow-visible md:px-0">
+          {items.slice(0, 6).map(({ project, spent }, i) => {
+            const budget = Number(project.budget_inr) || 0;
+            const pct = budget > 0 ? Math.round((spent / budget) * 100) : null;
+            const state = budgetState(spent, project.budget_inr, warnPct);
+            return (
+              <li key={project.id} className="w-[72%] shrink-0 snap-start md:w-auto">
+                <Link
+                  href={`/projects/${project.id}`}
+                  className={`flex h-full min-h-44 flex-col gap-2 rounded-[28px] p-5 text-ink transition-transform hover:-translate-y-0.5 motion-reduce:transition-none ${PROJECT_COLOURS[i % PROJECT_COLOURS.length]}`}
+                >
+                  <span className="flex items-center justify-between">
+                    <span className="grid size-11 place-items-center rounded-full bg-espresso text-on-espresso">
+                      <FolderKanban className="size-5" aria-hidden />
+                    </span>
+                    <Ring pct={pct} />
+                  </span>
+                  <span className="mt-auto text-xs font-medium">{project.client_org || project.status}</span>
+                  <span className="text-lg leading-tight font-semibold">{project.name}</span>
+                  <span className="flex flex-wrap items-center gap-1.5 text-sm">
+                    <Money value={spent} />
+                    {budget > 0 && (
+                      <>
+                        <span>of</span> <Money value={budget} />
+                      </>
+                    )}
+                    {(state.tone === "bad" || state.tone === "warn") && (
+                      <span className="ml-auto inline-flex items-center gap-1 rounded-full bg-white/70 px-2 py-0.5 text-xs font-semibold">
+                        <AlarmClock className="size-3.5" aria-hidden /> {state.label}
+                      </span>
+                    )}
+                  </span>
+                </Link>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </section>
+  );
+}
+
+/** Thin black ring showing % of budget used (or "–" when there's no budget). */
+function Ring({ pct }: { pct: number | null }) {
+  const c = 2 * Math.PI * 20;
+  const used = Math.min(Math.max(pct ?? 0, 0), 100);
+  return (
+    <span role="img" aria-label={pct === null ? "No budget set" : `${pct}% of budget used`} className="relative grid size-12 place-items-center text-xs font-semibold tabular">
+      <svg viewBox="0 0 46 46" className="absolute inset-0 size-full -rotate-90" aria-hidden>
+        <circle cx="23" cy="23" r="20" fill="none" stroke="currentColor" strokeOpacity="0.15" strokeWidth="2" />
+        <circle cx="23" cy="23" r="20" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeDasharray={`${(c * used) / 100} ${c}`} />
+      </svg>
+      {pct === null ? "–" : `${pct}%`}
     </span>
   );
 }

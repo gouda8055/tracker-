@@ -19,8 +19,9 @@ export function TrackerShell({ children }: { children: ReactNode }) {
   const config: ShellConfig = {
     app: "tracker",
     groups: [{ items: primaryNav }, { label: "More", items: moreNav }],
-    tabs: primaryNav,
-    more: moreNav,
+    // Phone bottom bar: Dashboard, Money, +, Events, More (5 things). Contacts sits in More.
+    tabs: primaryNav.filter((i) => i.href !== "/contacts"),
+    more: [...primaryNav.filter((i) => i.href === "/contacts"), ...moreNav],
     sidebarExtra: (
       <>
         <button
