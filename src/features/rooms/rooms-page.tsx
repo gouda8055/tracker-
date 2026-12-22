@@ -747,7 +747,6 @@ function Chat({
               sendText();
             }
           }}
-          placeholder="Type a message or paste an image… (Shift + Enter for a new line)"
           className="max-h-40 min-h-11 flex-1 resize-none"
           rows={1}
         />
