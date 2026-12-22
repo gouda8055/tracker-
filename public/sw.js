@@ -23,8 +23,10 @@ self.addEventListener("activate", (event) => {
     caches
       .keys()
       .then((keys) => Promise.all(keys.filter((k) => k !== CACHE && k !== SHARE_INBOX).map((k) => caches.delete(k))))
-      // Ask for the page while this worker is still waking up (faster opening)
-      .then(() => self.registration.navigationPreload?.enable())
+      // Keep "navigation preload" OFF (also on phones where it was switched on, 22 Dec 2026):
+      // the home page crashed in iPhone Safari after it was added
+      .then(() => self.registration.navigationPreload?.disable())
+      .catch(() => {})
       .then(() => self.clients.claim())
   );
 });
@@ -38,9 +40,7 @@ self.addEventListener("fetch", (event) => {
   // Only page loads get the offline fallback; everything else goes straight to the network.
   if (event.request.mode !== "navigate") return;
   event.respondWith(
-    Promise.resolve(event.preloadResponse)
-      .then((early) => early || fetch(event.request))
-      .catch(() => caches.match(OFFLINE_URL))
+    fetch(event.request).catch(() => caches.match(OFFLINE_URL))
   );
 });
 

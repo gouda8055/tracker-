@@ -151,4 +151,6 @@ From now on, stop after each change again and say how to test it.
 - Speed: the database is far away (Tokyo), so each trip costs more than the query. Ask for things
   together (Promise.all), never one after another. Who is signed in: currentUser() (no trip), not auth.getUser().
 - New RLS policies: write (select public.app_is_approved()) and (select auth.uid()), with the select.
+- iPhone Safari: no service worker navigation preload, and keep HeroVideo a plain <video src> (the home page
+  crashed on an iPhone on 23 Dec 2026 after both were changed; exact cause not proven). Test big changes to "/" there.
 - Files in public/media are kept on devices for 30 days: give a changed file a new name.

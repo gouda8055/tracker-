@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useSyncExternalStore } from "react";
+import { useEffect, useSyncExternalStore } from "react";
 import { cn } from "@/lib/utils";
 
 const REDUCE = "(prefers-reduced-motion: reduce)";
@@ -10,33 +10,38 @@ function subscribe(cb: () => void) {
   return () => m.removeEventListener("change", cb);
 }
 
-/** Still picture instead of video: "reduce motion" or the phone's data saver is on. */
-function wantsStill() {
-  const net = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection;
-  return window.matchMedia(REDUCE).matches || Boolean(net?.saveData);
+// Safety net: if the browser crashed twice in a row while the video was showing, show the still
+// picture for the rest of this tab's life. A crash never reaches the "all fine" reset below.
+const TRIES = "rg-video-tries";
+function tries(set?: number) {
+  try {
+    if (set !== undefined) sessionStorage.setItem(TRIES, String(set));
+    return Number(sessionStorage.getItem(TRIES)) || 0;
+  } catch {
+    return 0;
+  }
 }
+const crashedBefore = typeof window !== "undefined" && tries() >= 2;
+const wantsStill = () => crashedBefore || window.matchMedia(REDUCE).matches;
 
 /**
  * The looping brain video behind the sign-in panel and the launcher hero.
  * Silent, plays inline on phones, shows a still frame while it loads.
- * Pauses when it is off screen (saves battery); phones get a smaller file.
- * With "reduce motion" or data saver on, only the still frame shows.
+ * People who turn on "reduce motion" see the still frame only.
  */
 export function HeroVideo({ className }: { className?: string }) {
   const still = useSyncExternalStore(subscribe, wantsStill, () => false);
-  const ref = useRef<HTMLVideoElement>(null);
 
   useEffect(() => {
-    const video = ref.current;
-    if (!video) return;
-    const watch = new IntersectionObserver(([entry]) => {
-      if (entry.isIntersecting) video.play().catch(() => {});
-      else video.pause();
-    });
-    watch.observe(video);
+    if (still || crashedBefore) return;
+    tries(tries() + 1);
+    const fine = () => tries(0);
+    const timer = setTimeout(fine, 8000);
+    window.addEventListener("pagehide", fine);
     return () => {
-      watch.disconnect();
-      video.pause();
+      clearTimeout(timer);
+      window.removeEventListener("pagehide", fine);
+      fine();
     };
   }, [still]);
 
@@ -47,18 +52,15 @@ export function HeroVideo({ className }: { className?: string }) {
   }
   return (
     <video
-      ref={ref}
+      src="/media/hero.mp4"
       poster="/media/hero-poster.jpg"
       autoPlay
       muted
       loop
       playsInline
-      preload="metadata"
+      preload="auto"
       aria-hidden
       className={cls}
-    >
-      <source src="/media/hero-sm.mp4" type="video/mp4" media="(max-width: 767px)" />
-      <source src="/media/hero.mp4" type="video/mp4" />
-    </video>
+    />
   );
 }
