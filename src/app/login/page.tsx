@@ -11,6 +11,7 @@ import { supabase } from "@/lib/supabase/client";
 import { isSupabaseConfigured } from "@/lib/supabase/env";
 import { friendlyAuthError } from "@/features/auth/password-form";
 import { ThemeToggle } from "@/components/shell/theme-toggle";
+import { SignInTheme } from "@/components/shell/theme-scope";
 import { RgLogo } from "@/components/shell/rg-logo";
 import { HeroVideo } from "@/components/shell/hero-video";
 
@@ -71,6 +72,7 @@ export default function LoginPage() {
 
   return (
     <div className="flex min-h-dvh gap-4 bg-paper p-3 text-ink md:h-dvh md:overflow-hidden md:p-4">
+      <SignInTheme />
       <main className="flex min-h-[calc(100dvh-1.5rem)] flex-1 flex-col overflow-y-auto px-3 py-3 md:min-h-0 md:px-6 md:py-4">
         <div className="flex items-center justify-between">
           <RgLogo className="h-9 w-auto text-ink" />

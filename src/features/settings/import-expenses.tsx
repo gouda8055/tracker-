@@ -147,7 +147,7 @@ export function ImportExpenses({ lookups, onDone }: { lookups: Lookups; onDone?:
         >
           <Download aria-hidden /> Download template
         </Button>
-        <label className="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-lg bg-primary px-4 font-medium text-primary-foreground hover:bg-terracotta-ink focus-within:outline-2 focus-within:outline-ring">
+        <label className="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-lg bg-primary px-4 font-medium text-primary-foreground hover:opacity-90 focus-within:outline-2 focus-within:outline-ring">
           <FileUp className="size-4" aria-hidden /> Choose CSV or Excel file
           <input type="file" accept=".csv,.xlsx,text/csv" className="sr-only" onChange={onFile} />
         </label>

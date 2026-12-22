@@ -12,13 +12,15 @@ import {
   CalendarCheck,
   DatabaseBackup,
   FolderKanban,
+  IndianRupee,
   History,
   Minus,
   Sparkles,
   UserPlus,
 } from "lucide-react";
 import { PageHeader } from "@/components/page-header";
-import { Card, ErrorBox, Loading, Money, Pill } from "@/components/bits";
+import { Card, ErrorBox, Loading, Money } from "@/components/bits";
+import type { LucideIcon } from "lucide-react";
 import { BudgetBar } from "@/components/budget-bar";
 import { buttonVariants } from "@/components/ui/button";
 import { supabase } from "@/lib/supabase/client";
@@ -139,27 +141,27 @@ export function Dashboard() {
             </Card>
           )}
 
-          <div className="grid gap-4 md:grid-cols-3">
+          <div className="grid gap-4 md:grid-cols-2">
             <SpendTile thisTotal={data.thisTotal} lastTotal={data.lastTotal} from={month.from} to={month.to} />
-            <Link href="/contacts?tab=followups" className="rounded-lg border border-line bg-card p-4 hover:border-terracotta/50 md:p-5">
-              <p className="text-sm text-muted-foreground">Follow-ups this week</p>
+            <Link href="/contacts?tab=followups" className="rounded-[30px] bg-pink p-5 text-ink transition-transform hover:-translate-y-0.5 motion-reduce:transition-none md:p-6">
+              <span className="mb-3 grid size-12 place-items-center rounded-full bg-espresso text-on-espresso"><CalendarClock className="size-5" aria-hidden /></span>
+              <p className="text-lg font-semibold">Follow-ups this week</p>
               <div className="mt-2 flex flex-wrap gap-2">
-                <Pill tone="bad" icon={AlarmClock}>{data.queue.overdue.length} overdue</Pill>
-                <Pill tone="warn" icon={CalendarClock}>{data.queue.today.length} today</Pill>
-                <Pill tone="neutral" icon={CalendarCheck}>{data.queue.thisWeek.length} later</Pill>
+                <WhitePill icon={AlarmClock}>{data.queue.overdue.length} overdue</WhitePill>
+                <WhitePill icon={CalendarClock}>{data.queue.today.length} today</WhitePill>
+                <WhitePill icon={CalendarCheck}>{data.queue.thisWeek.length} later</WhitePill>
               </div>
               {[...data.queue.overdue, ...data.queue.today].slice(0, 2).map((c) => (
                 <p key={c.id} className="mt-2 truncate text-sm">
                   {c.full_name}
-                  {c.next_step ? <span className="text-muted-foreground"> · {c.next_step}</span> : null}
+                  {c.next_step ? <span> · {c.next_step}</span> : null}
                 </p>
               ))}
             </Link>
-            <Link href="/contacts" className="rounded-lg border border-line bg-card p-4 hover:border-terracotta/50 md:p-5">
-              <p className="text-sm text-muted-foreground">Contacts collected this month</p>
-              <p className="mt-1 flex items-center gap-2 font-heading text-3xl font-semibold">
-                <UserPlus className="size-6 text-terracotta-ink" aria-hidden /> {data.newContacts}
-              </p>
+            <Link href="/contacts" className="rounded-[30px] bg-orange p-5 text-ink transition-transform hover:-translate-y-0.5 motion-reduce:transition-none md:p-6">
+              <span className="mb-3 grid size-12 place-items-center rounded-full bg-espresso text-on-espresso"><UserPlus className="size-5" aria-hidden /></span>
+              <p className="text-lg font-semibold">Contacts collected this month</p>
+              <p className="mt-1 text-4xl font-bold tabular">{data.newContacts}</p>
             </Link>
           </div>
 
@@ -271,15 +273,35 @@ function SpendTile({ thisTotal, lastTotal, from, to }: { thisTotal: number; last
         ? "Same as last month"
         : `${Math.abs(pct ?? 0)}% ${diff > 0 ? "more" : "less"} than last month`;
   return (
-    <Link href={`/money?from=${from}&to=${to}`} className="rounded-lg border border-line bg-card p-4 hover:border-terracotta/50 md:p-5">
-      <p className="text-sm text-muted-foreground">Spent this month</p>
-      <p className="mt-1 font-heading text-3xl font-semibold">
+    <Link
+      href={`/money?from=${from}&to=${to}`}
+      className="relative overflow-hidden rounded-[34px] bg-peri p-6 text-ink transition-transform hover:-translate-y-0.5 motion-reduce:transition-none md:col-span-2 md:p-7"
+    >
+      <span className="grid size-12 place-items-center rounded-full bg-card"><IndianRupee className="size-5" aria-hidden /></span>
+      <p className="mt-5 text-xl font-semibold md:text-2xl">Spent this month</p>
+      <p className="mt-1 text-4xl font-bold tracking-tight md:text-5xl">
         <Money value={thisTotal} />
       </p>
-      <p className="mt-1 flex items-center gap-1 text-sm text-muted-foreground">
+      <p className="mt-2 flex items-center gap-1 text-[15px]">
         <Icon className="size-4" aria-hidden /> {words} (<Money value={lastTotal} />)
-        <ArrowRight className="ml-auto size-4" aria-hidden />
       </p>
+      <span className="mt-5 inline-flex min-h-12 items-center gap-2 rounded-full bg-espresso px-6 text-sm font-semibold tracking-wide text-on-espresso">
+        SEE EXPENSES <ArrowRight className="size-4" aria-hidden />
+      </span>
+      <svg viewBox="0 0 230 150" className="pointer-events-none absolute right-4 bottom-0 hidden h-40 w-auto md:block" fill="none" stroke="white" strokeWidth="2" strokeLinecap="round" aria-hidden>
+        <path d="M20 150V95h30v55M60 150V70h30v80M100 150V45h30v105M140 150V82h30v68M180 150V30h30v120" />
+        <path d="M18 70 62 44l40 18 46-34 48-16" strokeDasharray="2 7" />
+      </svg>
     </Link>
+  );
+}
+
+/** White chip with an icon and a word, for the coloured cards. */
+function WhitePill({ icon: Icon, children }: { icon: LucideIcon; children: React.ReactNode }) {
+  return (
+    <span className="inline-flex items-center gap-1 rounded-full bg-white/70 px-2.5 py-1 text-xs font-semibold">
+      <Icon className="size-3.5" aria-hidden />
+      {children}
+    </span>
   );
 }

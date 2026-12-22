@@ -66,20 +66,18 @@ and STOP after each build step: say how to test it and wait for "next".
   Rooms settings), Reminders (src/app/(reminders)/reminders: Overview, Rent, Bills, EMIs & loans,
   Follow-ups, Renewals, Tax dates), Settings (src/app/(account)/account: Profile, Sign-in & security, Apps).
 
-## Design: RG dark suite (replaces "cream suite", 18 Dec 2026)
-- Dark by default with a light/dark switch (src/components/shell/theme-toggle.tsx), remembered per
-  device in localStorage "rg-theme"; a tiny script in src/app/layout.tsx applies it before paint.
-  Colours are CSS variables in src/app/globals.css: :root = light (paper #FBF8F2, card #FFFFFF, line
-  #E7DFD1, ink #1F1A14, espresso #2B2118 buttons) and .dark (paper #0E0D0B, card #191714, line #2B2722,
-  ink #ECE4D4, muted #A89F8F, espresso = cream #ECE4D4 buttons). Text on espresso uses "on-espresso".
-  Photo panels use hero / hero-deep / hero-text (always dark, cream text).
-- Fonts: Inter (body) + Inter Tight (headings, font-heading).
-- Sign-in (/login): split page, form left (invite-only notice), photo panel right (gradient for now).
-  Launcher (/): big photo hero with "Hello, Boss*", floating pill menu (Apps, Search, Account,
-  theme), "Open Tracker", then "Your apps" cards.
-- App frame: desktop = slim icon rail (switcher, app tile, the app's menu as icons with tooltips,
-  theme switch, avatar). Phone = top bar (switcher, app name, theme) + floating rounded bottom bar.
-- Rounded cards (16–28px), thin borders, pill buttons, no heavy shadows.
+## Design: RG periwinkle (replaces "dark suite" for the apps, 22 Dec 2026)
+- Apps (launcher + every app): light only, no theme switch. Page #E9ECF4, white cards (rounded 28px,
+  no border), periwinkle hero cards (bg-peri #9FB9F7), black pill buttons (bg-espresso #121212, often
+  CAPS labels), accent cards bg-pink #EAA6F6 / bg-orange #F39B3A, chips bg-chip. Active menu items
+  text-peri-ink + a dot. App tiles are round: Tracker black, Rooms pink, Reminders orange, Settings white.
+- Font: Outfit everywhere in the apps (font-sans / font-heading point to --body-font / --heading-font).
+- Sign-in (/login) keeps the earlier dark look + light/dark switch: <SignInTheme/> (theme-scope.tsx) and a
+  script in layout.tsx put "signin" (+ "dark") on <html> only there; Inter + Inter Tight there.
+- Desktop frame: floating white rail (switcher, app tile, the app's menu as icon + label, avatar).
+  Phone: top bar (app name, switcher) + white bottom bar with icon + label, active = blue + dot.
+- Launcher: header (logo, Hello Boss, search, avatar), periwinkle hero with the brain video
+  (/media/hero.mp4) and OPEN TRACKER / OPEN ROOMS, then 4 coloured app cards.
 - Accessibility: labels on every field, 44px tap targets, WCAG AA contrast, keyboard
   navigation, colour never the only signal (add icon + word). Icon-only buttons need aria-label + title.
 - Helpful empty states on every list; toast confirmations (with Undo for deletes).

@@ -5,13 +5,13 @@
 @custom-variant dark (&:is(.dark *));
 
 /*
-  DESIGN TOKENS — "RG dark suite" (dark by default, light switch remembered per device).
-  Use these names in components (bg-paper, text-ink, bg-terracotta, text-sage-ink …).
-  The actual colours live in :root (light) and .dark (dark) below; the theme switch
-  (src/components/shell/theme-toggle.tsx) puts "dark" on <html>.
+  DESIGN TOKENS — "RG periwinkle" (owner's decision, 22 Dec 2026).
+  Apps: light only — soft grey-lilac page, white cards, periwinkle hero cards, black pill
+  buttons, pink / orange / blue accent cards. The sign-in page alone keeps the dark look and
+  its light/dark switch: it puts "dark" on <html> (src/components/shell/theme-scope.tsx).
+  Use these names in components (bg-paper, text-ink, bg-peri, bg-pink, bg-orange …).
   The "-ink" versions are for TEXT so it passes WCAG AA contrast on paper/card.
-  The plain versions are for fills, bars, icons and borders. "espresso" is the main
-  button colour and "on-espresso" the text on it.
+  "espresso" is the main button colour (black) and "on-espresso" the text on it.
 */
 @theme inline {
   /* Brand palette */
@@ -19,31 +19,38 @@
   --color-card: var(--card);
   --color-line: var(--line);
   --color-ink: var(--ink);
-  --color-terracotta: var(--terracotta); /* caramel accent (fills, bars, icons) */
+  --color-terracotta: var(--terracotta); /* accent (fills, bars, icons) */
   --color-terracotta-ink: var(--terracotta-ink); /* accent for text */
   --color-sage: var(--sage);
   --color-sage-ink: var(--sage-ink);
   --color-amber: var(--amber);
   --color-amber-ink: var(--amber-ink);
   --color-brick: var(--brick);
-  /* App frame (side rail) and main buttons */
+  /* Periwinkle suite colours (same in every theme) */
+  --color-peri: #9fb9f7; /* hero cards */
+  --color-peri-deep: #86a5f2; /* rows on a periwinkle card */
+  --color-peri-ink: #3f6be0; /* active menu item text */
+  --color-pink: #eaa6f6;
+  --color-orange: #f39b3a;
+  --color-chip: #eef0f5; /* soft grey chip on white */
+  /* App frame (rail) and main buttons */
   --color-cream: var(--cream);
   --color-cream-deep: var(--cream-deep);
   --color-espresso: var(--espresso);
   --color-on-espresso: var(--on-espresso);
-  /* Photo panels (sign-in, launcher hero): always dark with cream text, in both themes */
+  /* Photo panels (sign-in picture): always dark with cream text */
   --color-hero: #3a332b;
   --color-hero-deep: #0e0d0b;
   --color-hero-text: #ece4d4;
-  /* App tiles on the launcher and in the app switcher (same in both themes) */
-  --color-app-tracker: #3b82f6;
-  --color-app-tracker-2: #1d4ed8;
-  --color-app-rooms: #b8925a;
-  --color-app-rooms-2: #7a5a2e;
-  --color-app-reminders: #f43f5e;
-  --color-app-reminders-2: #f59e0b;
-  --color-app-settings: #475569;
-  --color-app-settings-2: #1e293b;
+  /* App tiles on the launcher and in the app switcher */
+  --color-app-tracker: #121212;
+  --color-app-tracker-2: #121212;
+  --color-app-rooms: #eaa6f6;
+  --color-app-rooms-2: #eaa6f6;
+  --color-app-reminders: #f39b3a;
+  --color-app-reminders-2: #f39b3a;
+  --color-app-settings: #ffffff;
+  --color-app-settings-2: #ffffff;
 
   /* shadcn/ui names, mapped onto the palette above */
   --color-background: var(--background);
@@ -65,8 +72,8 @@
   --color-ring: var(--ring);
 
   /* Fonts (loaded in src/app/layout.tsx) */
-  --font-sans: var(--font-inter);
-  --font-heading: var(--font-inter-tight);
+  --font-sans: var(--body-font);
+  --font-heading: var(--heading-font);
 
   /* 12px cards = rounded-lg */
   --radius-sm: calc(var(--radius) * 0.5);
@@ -77,22 +84,24 @@
 }
 
 :root {
-  --radius: 0.75rem;
-  /* Light theme */
-  --paper: #fbf8f2;
+  --radius: 1.25rem;
+  --body-font: var(--font-outfit);
+  --heading-font: var(--font-outfit);
+  /* Apps (periwinkle) */
+  --paper: #e9ecf4;
   --card: #ffffff;
-  --line: #e7dfd1;
-  --ink: #1f1a14;
-  --terracotta: #a07a45;
-  --terracotta-ink: #6e5330;
-  --sage: #5e7a55;
-  --sage-ink: #4a6343;
-  --amber: #c98a1b;
-  --amber-ink: #8a5a0a;
-  --brick: #a33a2a;
-  --cream: #f7f0e3;
-  --cream-deep: #eadcc3;
-  --espresso: #2b2118;
+  --line: #e2e5ee;
+  --ink: #121212;
+  --terracotta: #5b83ee;
+  --terracotta-ink: #3a5fc8;
+  --sage: #2f9e63;
+  --sage-ink: #1d7a49;
+  --amber: #f39b3a;
+  --amber-ink: #9a5200;
+  --brick: #c8362a;
+  --cream: #ffffff;
+  --cream-deep: #eef0f5;
+  --espresso: #121212;
   --on-espresso: #ffffff;
 
   --background: var(--paper);
@@ -102,20 +111,43 @@
   --popover-foreground: var(--ink);
   --primary: var(--espresso);
   --primary-foreground: var(--on-espresso);
-  --secondary: #f3ecdf;
+  --secondary: #eef0f5;
   --secondary-foreground: var(--ink);
-  --muted: #f3ecdf; /* soft hover / chip background */
-  --muted-foreground: #6b604f; /* muted text */
-  --accent: #f3ecdf;
+  --muted: #eef0f5; /* soft hover / chip background */
+  --muted-foreground: #5b6070; /* muted text */
+  --accent: #eef0f5;
   --accent-foreground: var(--ink);
   --destructive: var(--brick);
   --border: var(--line);
-  --input: #dcd3c3;
-  --ring: var(--terracotta);
+  --input: #dde1ea;
+  --ring: #5b83ee;
   color-scheme: light;
 }
 
-/* Dark theme (default): near-black with warm cream text and cream buttons */
+/* Sign-in page: light version (when the person switches it to light) */
+.signin {
+  --paper: #fbf8f2;
+  --card: #ffffff;
+  --line: #e7dfd1;
+  --ink: #1f1a14;
+  --terracotta: #a07a45;
+  --terracotta-ink: #6e5330;
+  --cream: #f7f0e3;
+  --cream-deep: #eadcc3;
+  --espresso: #2b2118;
+  --on-espresso: #ffffff;
+  --secondary: #f3ecdf;
+  --muted: #f3ecdf;
+  --muted-foreground: #6b604f;
+  --accent: #f3ecdf;
+  --input: #dcd3c3;
+  --ring: #a07a45;
+  --radius: 0.75rem;
+  --body-font: var(--font-inter);
+  --heading-font: var(--font-inter-tight);
+}
+
+/* Sign-in page, dark (its default): near-black with warm cream text and cream buttons */
 .dark {
   --paper: #0e0d0b;
   --card: #191714;
@@ -138,6 +170,9 @@
   --muted-foreground: #a89f8f;
   --accent: #2a2621;
   --input: #34302a;
+  --radius: 0.75rem;
+  --body-font: var(--font-inter);
+  --heading-font: var(--font-inter-tight);
   color-scheme: dark;
 }
 

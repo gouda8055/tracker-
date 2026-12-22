@@ -33,7 +33,7 @@ export function RemindersShell({ children }: { children: ReactNode }) {
       <Link
         href="/reminders/new"
         aria-label="Add reminder"
-        className="grid size-12 place-items-center rounded-full bg-primary text-primary-foreground hover:bg-terracotta-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+        className="grid size-12 place-items-center rounded-full bg-primary text-primary-foreground hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
       >
         <Plus className="size-6" aria-hidden />
       </Link>

@@ -2,11 +2,9 @@
 
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
-import { ArrowRight, Search } from "lucide-react";
-import { ThemeToggle } from "@/components/shell/theme-toggle";
+import { ArrowUpRight, Search } from "lucide-react";
 import { RgLogo } from "@/components/shell/rg-logo";
 import { HeroVideo } from "@/components/shell/hero-video";
-import { AppTile } from "@/components/shell/app-switcher";
 import { displayName, initials } from "@/components/shell/user-card";
 import { APPS, type AppId } from "@/lib/apps";
 import { supabase } from "@/lib/supabase/client";
@@ -73,12 +71,6 @@ async function loadStats(): Promise<Partial<Record<AppId, Stat>>> {
   };
 }
 
-const TONE: Record<Stat["tone"], string> = {
-  accent: "border-terracotta/40 bg-terracotta/10 text-terracotta-ink",
-  ok: "border-sage/40 bg-sage/10 text-sage-ink",
-  warn: "border-brick/30 bg-brick/8 text-brick",
-  neutral: "border-line bg-muted text-ink",
-};
 
 /** The front door: pick an app. */
 export function Launcher() {
@@ -113,122 +105,126 @@ export function Launcher() {
     return q ? APPS.filter((a) => `${a.name} ${a.description}`.toLowerCase().includes(q)) : APPS;
   }, [query]);
 
+  const first = name.split(" ")[0];
+  const dueCount = stats.reminders?.tone === "warn" ? stats.reminders.pill : null;
+
   return (
-    <div className="min-h-dvh bg-paper p-3 text-ink md:p-5">
-      <section
-        aria-label="Welcome"
-        className="relative flex min-h-[560px] flex-col overflow-hidden rounded-[28px] bg-hero text-hero-text md:h-[700px]"
-      >
-        <HeroVideo />
-        <div
-          aria-hidden
-          className="absolute inset-0 bg-[linear-gradient(180deg,rgb(12_11_9/0.25)_0%,transparent_22%,rgb(12_11_9/0.18)_42%,rgb(12_11_9/0.72)_72%,rgb(12_11_9/0.94)_100%)]"
-        />
-
-        <div className="relative flex items-start justify-between gap-3 p-4 pt-[max(1rem,env(safe-area-inset-top))] md:p-7">
-          <span className="grid size-12 shrink-0 place-items-center rounded-[14px] bg-hero-text text-hero-deep">
-            <RgLogo className="h-[22px] w-auto" />
+    <div className="min-h-dvh bg-paper px-4 pt-[max(1rem,env(safe-area-inset-top))] pb-10 text-ink md:px-10 md:pt-6">
+      <header className="mx-auto flex max-w-6xl items-center gap-3">
+        <span className="grid size-12 shrink-0 place-items-center rounded-full bg-espresso text-on-espresso md:size-14">
+          <RgLogo className="h-[18px] w-auto md:h-5" />
+        </span>
+        <span className="min-w-0 flex-1">
+          <b className="block truncate text-lg font-semibold md:text-xl">Hello, Boss</b>
+          <span className="text-sm text-muted-foreground">
+            {hello}
+            {first ? `, ${first}` : ""}
           </span>
-          <nav
-            aria-label="Launcher"
-            className="flex items-center gap-1 rounded-full bg-hero-deep/80 p-1.5 backdrop-blur-md md:absolute md:left-1/2 md:-translate-x-1/2"
-          >
-            <a href="#apps" className="hidden min-h-11 items-center rounded-full px-5 text-[15px] font-medium hover:bg-hero-text/10 sm:flex">
-              Apps
-            </a>
-            <button
-              type="button"
-              onClick={() => searchRef.current?.focus()}
-              className="flex min-h-11 items-center gap-2 rounded-full px-4 text-[15px] font-medium hover:bg-hero-text/10 md:px-5"
-            >
-              <Search className="size-4" aria-hidden /> Search
-              <kbd className="hidden text-xs opacity-70 md:inline">⌘K</kbd>
-            </button>
-            <Link href="/account" className="flex min-h-11 items-center gap-2 rounded-full px-4 text-[15px] font-medium hover:bg-hero-text/10 md:px-5">
-              <span className="grid size-7 place-items-center rounded-full bg-hero-text text-xs font-bold text-hero-deep" aria-hidden>
-                {initials(name)}
-              </span>
-              Account
-            </Link>
-            <ThemeToggle className="border-0 bg-hero-text/12 text-hero-text hover:bg-hero-text/20" />
-          </nav>
-        </div>
+        </span>
+        <label className="relative hidden w-[380px] md:block">
+          <span className="sr-only">Search apps</span>
+          <Search className="pointer-events-none absolute top-1/2 left-4 size-[18px] -translate-y-1/2" aria-hidden />
+          <input
+            ref={searchRef}
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="Search apps"
+            className="h-13 w-full rounded-full border border-line bg-card pr-14 pl-11 text-[15px] outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/40"
+          />
+          <kbd className="absolute top-1/2 right-4 -translate-y-1/2 text-xs text-muted-foreground">⌘K</kbd>
+        </label>
+        <button
+          type="button"
+          onClick={() => searchRef.current?.focus()}
+          aria-label="Search apps"
+          className="grid size-12 place-items-center rounded-full border border-line bg-card md:hidden"
+        >
+          <Search className="size-5" aria-hidden />
+        </button>
+        <Link
+          href="/account"
+          aria-label="Your account"
+          className="grid size-12 shrink-0 place-items-center rounded-full bg-peri font-bold md:size-13"
+        >
+          {initials(name)}
+        </Link>
+      </header>
 
-        <div className="relative mt-auto flex flex-wrap items-end justify-between gap-6 p-5 md:p-10">
-          <h1 className="font-heading text-[clamp(64px,11vw,160px)] leading-[0.86] font-bold tracking-[-0.055em]">
-            Hello, Boss<sup className="relative top-[0.1em] ml-1 align-top text-[0.35em]">*</sup>
-            <span className="sr-only">. {hello}{name ? `, ${name.split(" ")[0]}` : ""}.</span>
+      <section
+        aria-labelledby="hello"
+        className="mx-auto mt-5 grid max-w-6xl gap-4 rounded-[34px] bg-peri p-3 md:mt-6 md:grid-cols-[1fr_1.1fr] md:items-center md:gap-6 md:rounded-[40px] md:p-7"
+      >
+        <div className="relative order-1 h-52 overflow-hidden rounded-[26px] bg-[#e9ebec] md:order-2 md:h-[440px] md:rounded-[32px]">
+          <HeroVideo />
+          <span className="absolute bottom-4 left-4 hidden min-h-10 items-center rounded-full bg-white/90 px-4 text-sm font-semibold md:inline-flex">
+            RG suite · {plural(APPS.length, "app")}
+          </span>
+        </div>
+        <div className="order-2 px-3 pb-3 md:order-1 md:px-4 md:pb-0">
+          <span className="inline-flex min-h-9 items-center gap-2 rounded-full bg-card px-3.5 text-sm font-medium">
+            <span className={cn("size-2 rounded-full", dueCount ? "bg-orange" : "bg-sage")} aria-hidden />
+            {dueCount ?? "Nothing due today"}
+          </span>
+          <h1 id="hello" className="mt-4 text-4xl leading-[0.95] font-bold tracking-[-0.035em] md:mt-6 md:text-[88px]">
+            Hello,
+            <br className="hidden md:block" /> Boss*
           </h1>
-          <div className="flex max-w-[400px] flex-col gap-5 pb-3">
-            <p className="text-lg leading-snug md:text-[19px]">
-              {hello}. Your apps for work and life: money and contacts, shared rooms, reminders and settings. All in one place.
-            </p>
+          <p className="mt-3 max-w-[420px] text-[15px] leading-snug md:mt-4 md:text-lg">
+            Your apps for work and life: money and contacts, shared rooms, reminders and settings. All in one place.
+          </p>
+          <div className="mt-5 flex flex-wrap gap-2.5 md:mt-7">
             <Link
               href="/dashboard"
-              className="flex items-center gap-3.5 self-start rounded-full bg-hero-text py-1.5 pr-1.5 pl-6 text-[17px] font-semibold text-hero-deep hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hero-text"
+              className="rg-press inline-flex min-h-12 items-center rounded-full bg-espresso px-6 text-sm font-semibold tracking-wide text-on-espresso hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring md:min-h-14 md:px-7"
             >
-              Open Tracker
-              <span className="grid size-11 place-items-center rounded-full bg-hero-deep text-hero-text" aria-hidden>
-                <ArrowRight className="size-[18px]" />
-              </span>
+              OPEN TRACKER
+            </Link>
+            <Link
+              href="/rooms"
+              className="rg-press inline-flex min-h-12 items-center rounded-full bg-card px-6 text-sm font-semibold tracking-wide hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring md:min-h-14 md:px-7"
+            >
+              OPEN ROOMS
             </Link>
           </div>
         </div>
       </section>
 
-      <main id="apps" className="mx-auto w-full max-w-6xl px-2 pt-12 pb-12 md:px-5 md:pt-14">
-        <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
-          <div>
-            <h2 className="font-heading text-4xl font-bold tracking-[-0.03em]">Your apps</h2>
-            <p className="mt-1 text-[15px] text-muted-foreground">
-              {plural(APPS.length, "app")} · switch any time with the grid button
-            </p>
-          </div>
-          <label className="relative w-full md:w-80">
-            <span className="sr-only">Search apps</span>
-            <Search className="pointer-events-none absolute top-1/2 left-4 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
-            <input
-              ref={searchRef}
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              placeholder="Search apps…"
-              className="h-12 w-full rounded-full border border-line bg-card pr-14 pl-10 text-base outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/40"
-            />
-            <kbd className="absolute top-1/2 right-4 hidden -translate-y-1/2 rounded-md border border-line px-1.5 py-0.5 text-xs text-muted-foreground md:block">⌘K</kbd>
-          </label>
+      <main id="apps" className="mx-auto mt-7 max-w-6xl">
+        <div className="mb-4 flex flex-wrap items-end justify-between gap-2">
+          <h2 className="text-2xl font-bold md:text-[28px]">Your apps</h2>
+          <p className="text-sm text-muted-foreground">Switch any time with the grid button</p>
         </div>
-
         {shown.length === 0 ? (
-          <p className="rounded-2xl border border-dashed border-line bg-card p-8 text-center text-muted-foreground">No app matches “{query}”.</p>
+          <p className="rounded-[28px] bg-card p-8 text-center text-muted-foreground">No app matches “{query}”.</p>
         ) : (
-          <ul className="grid gap-4 md:grid-cols-2">
+          <ul className="grid grid-cols-2 gap-3 md:grid-cols-4 md:gap-4">
             {shown.map((app) => {
               const s = stats[app.id];
+              const look = CARD[app.id];
               return (
                 <li key={app.id}>
                   <Link
                     href={app.href}
-                    className="group flex h-full items-center gap-5 rounded-[22px] border border-line bg-card p-5 transition-transform hover:-translate-y-0.5 focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ring motion-reduce:transition-none md:gap-6 md:p-6"
+                    className={cn(
+                      "group flex h-full min-h-36 flex-col gap-1.5 rounded-[26px] p-4 transition-transform hover:-translate-y-0.5 focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ring motion-reduce:transition-none md:min-h-56 md:gap-2 md:rounded-[32px] md:p-5",
+                      look.card,
+                    )}
                   >
-                    <span className="md:hidden">
-                      <AppTile id={app.id} />
+                    <span className="flex items-center justify-between">
+                      <span className={cn("grid size-11 place-items-center rounded-full md:size-13", look.icon)}>
+                        <app.icon className="size-5 md:size-6" aria-hidden />
+                      </span>
+                      <span className={cn("hidden size-11 place-items-center rounded-full border-[1.5px] md:grid", look.ring)} aria-hidden>
+                        <ArrowUpRight className="size-[18px]" />
+                      </span>
                     </span>
-                    <span className="hidden md:block">
-                      <AppTile id={app.id} size="lg" />
-                    </span>
-                    <span className="flex min-w-0 flex-1 flex-col gap-1.5">
-                      <span className="font-heading text-xl font-bold tracking-[-0.02em] md:text-[26px]">{app.name}</span>
-                      <span className="text-sm text-muted-foreground md:text-[15px]">{app.description}</span>
-                      {s ? (
-                        <>
-                          <span className={cn("mt-1 self-start rounded-full border px-3 py-1 text-[13px] font-semibold", TONE[s.tone])}>{s.pill}</span>
-                          <span className="truncate text-sm text-muted-foreground">{s.meta}</span>
-                        </>
-                      ) : (
-                        <span className="mt-1 h-7 w-32 animate-pulse rounded-full bg-muted motion-reduce:animate-none" aria-hidden />
-                      )}
-                    </span>
-                    <ArrowRight className="size-5 shrink-0 text-muted-foreground group-hover:text-ink" aria-hidden />
+                    <span className="mt-auto text-lg font-bold md:text-[26px]">{app.name}</span>
+                    <span className="hidden text-[15px] leading-snug md:block">{app.description}</span>
+                    {s ? (
+                      <span className={cn("mt-0.5 self-start rounded-full px-3 py-1 text-xs font-semibold md:text-[13px]", look.chip)}>{s.pill}</span>
+                    ) : (
+                      <span className="mt-0.5 h-6 w-28 animate-pulse rounded-full bg-black/10 motion-reduce:animate-none" aria-hidden />
+                    )}
                   </Link>
                 </li>
               );
@@ -239,3 +235,11 @@ export function Launcher() {
     </div>
   );
 }
+
+/** Each app's card colours on the launcher (match the app tiles). */
+const CARD: Record<AppId, { card: string; icon: string; ring: string; chip: string }> = {
+  tracker: { card: "bg-espresso text-on-espresso", icon: "bg-peri text-ink", ring: "border-white/40", chip: "bg-white/15" },
+  rooms: { card: "bg-pink text-ink", icon: "bg-espresso text-on-espresso", ring: "border-black/30", chip: "bg-white/55" },
+  reminders: { card: "bg-orange text-ink", icon: "bg-espresso text-on-espresso", ring: "border-black/30", chip: "bg-white/50" },
+  settings: { card: "bg-card text-ink", icon: "bg-espresso text-on-espresso", ring: "border-black/20", chip: "bg-chip" },
+};

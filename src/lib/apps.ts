@@ -15,7 +15,7 @@ export type SuiteApp = {
   /** Address prefixes that belong to this app (used to tell which app is open) */
   paths: string[];
   icon: LucideIcon;
-  /** Tailwind classes for the coloured app tile */
+  /** Tailwind classes for the coloured app tile (background + icon colour) */
   tile: string;
 };
 
@@ -27,7 +27,7 @@ export const APPS: SuiteApp[] = [
     href: "/dashboard",
     paths: ["/dashboard", "/money", "/events", "/contacts", "/projects", "/tags", "/settings"],
     icon: ChartNoAxesCombined,
-    tile: "bg-linear-to-br from-app-tracker to-app-tracker-2",
+    tile: "bg-app-tracker text-white",
   },
   {
     id: "rooms",
@@ -36,7 +36,7 @@ export const APPS: SuiteApp[] = [
     href: "/rooms",
     paths: ["/rooms"],
     icon: MessagesSquare,
-    tile: "bg-linear-to-br from-app-rooms to-app-rooms-2",
+    tile: "bg-app-rooms text-ink",
   },
   {
     id: "reminders",
@@ -45,7 +45,7 @@ export const APPS: SuiteApp[] = [
     href: "/reminders",
     paths: ["/reminders"],
     icon: BellRing,
-    tile: "bg-linear-to-br from-app-reminders to-app-reminders-2",
+    tile: "bg-app-reminders text-ink",
   },
   {
     id: "settings",
@@ -54,7 +54,7 @@ export const APPS: SuiteApp[] = [
     href: "/account",
     paths: ["/account"],
     icon: Settings2,
-    tile: "bg-linear-to-br from-app-settings to-app-settings-2",
+    tile: "bg-app-settings text-ink ring-1 ring-line ring-inset",
   },
 ];
 
