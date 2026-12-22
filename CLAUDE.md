@@ -56,9 +56,11 @@ and STOP after each build step: say how to test it and wait for "next".
 
 ## App suite (owner's decision, 18 Dec 2026)
 - tracker.rajugouda.in is a SUITE of separate apps. "/" is the launcher (src/features/launcher). Each app
-  opens its own UI with its own menu; menus NEVER list other apps. The grid "Switch app" button
-  (src/components/shell/app-switcher.tsx) is the only way between apps, plus "All apps" → "/".
-- Apps are listed once in src/lib/apps.ts (launcher, switcher and Settings › Apps read it). To add an app:
+  opens its own UI with its own menu; menus NEVER list other apps. You switch from the app's own
+  icon (AppIconSwitch in src/components/shell/app-switcher.tsx): tap it and the app roller (a scrolling
+  row of pills, All apps + every app, current one black) rolls out; owner's decision 22 Dec 2026,
+  replaces the grid button. It is the only way between apps.
+- Apps are listed once in src/lib/apps.ts (launcher, app roller and Settings › Apps read it). To add an app:
   add it there, give it a route group src/app/(<app>)/ with a layout that renders AppShell
   (src/components/shell/app-shell.tsx) with that app's own menu config.
 - Apps today: Tracker (src/app/(app)/, dashboard at /dashboard; Money, Events, Contacts, Projects, Tags,
@@ -74,8 +76,9 @@ and STOP after each build step: say how to test it and wait for "next".
 - Font: Outfit everywhere in the apps (font-sans / font-heading point to --body-font / --heading-font).
 - Sign-in (/login) keeps the earlier dark look + light/dark switch: <SignInTheme/> (theme-scope.tsx) and a
   script in layout.tsx put "signin" (+ "dark") on <html> only there; Inter + Inter Tight there.
-- Desktop frame: floating white rail (switcher, app tile, the app's menu as icon + label, avatar).
-  Phone: top bar (app name, switcher) + white bottom bar with icon + label, active = blue + dot.
+- Desktop frame: floating white rail (the app's icon = switcher, the app's menu as icon + label,
+  avatar); the roller opens beside the icon. Phone: top bar (app icon + name = switcher; the roller
+  opens under it) + white bottom bar with icon + label, active = blue + dot. Tracker's phone bar: Dashboard, Money, +, Events, More (Contacts in More).
 - Launcher: header (logo, Hello Boss, search, avatar), periwinkle hero with the brain video
   (/media/hero.mp4) and OPEN TRACKER / OPEN ROOMS, then 4 coloured app cards.
 - Accessibility: labels on every field, 44px tap targets, WCAG AA contrast, keyboard

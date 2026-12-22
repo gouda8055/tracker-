@@ -7,7 +7,7 @@ import { MoreHorizontal, type LucideIcon } from "lucide-react";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { appById, type AppId } from "@/lib/apps";
 import { cn } from "@/lib/utils";
-import { AppSwitcherButton, AppTile } from "./app-switcher";
+import { AppIconSwitch } from "./app-switcher";
 import { RailAvatar } from "./user-card";
 
 export type ShellItem = {
@@ -43,9 +43,11 @@ export function isItemActive(pathname: string, item: Pick<ShellItem, "href" | "e
 
 /**
  * The frame around every page of an app:
- * - desktop: floating white rail with the app switcher and the app's own menu (icon + label)
- * - phone: small top bar (switcher + app name) and the app's own white bottom bar
- * Apps never list each other in their menus; the switcher is the way between them.
+ * - desktop: floating white rail: the app's icon (tap it to roll out the app pills) and the
+ *   app's own menu (icon + label)
+ * - phone: top bar (the app's icon + name; tap it to roll out the app pills) and the app's own
+ *   white bottom bar
+ * Apps never list each other in their menus; the app roller is the way between them.
  */
 export function AppShell({ config, children }: { config: ShellConfig; children: ReactNode }) {
   return (
@@ -72,16 +74,6 @@ export function AppShell({ config, children }: { config: ShellConfig; children: 
   );
 }
 
-function AppName({ id, className }: { id: AppId; className?: string }) {
-  const app = appById(id);
-  return (
-    <Link href={app.href} className={cn("flex min-h-11 min-w-0 items-center gap-2 font-extrabold text-ink", className)}>
-      <AppTile id={id} size="sm" />
-      <span className="truncate">{app.name}</span>
-    </Link>
-  );
-}
-
 function SidebarWithPath({ config }: { config: ShellConfig }) {
   return <Sidebar config={config} pathname={usePathname()} />;
 }
@@ -94,10 +86,7 @@ function Sidebar({ config, pathname }: { config: ShellConfig; pathname: string }
   const app = appById(config.app);
   return (
     <aside className="sticky top-5 hidden h-[calc(100dvh-2.5rem)] w-[104px] shrink-0 flex-col items-center gap-2 overflow-y-auto rounded-[34px] bg-card py-5 md:flex">
-      <AppSwitcherButton current={config.app} />
-      <Link href={app.href} aria-label={`${app.name} home`} title={app.name} className="mt-1 grid min-h-11 place-items-center rounded-xl focus-visible:outline-2 focus-visible:outline-ring">
-        <AppTile id={config.app} size="sm" />
-      </Link>
+      <AppIconSwitch current={config.app} variant="rail" />
       {config.sidebarExtra && <div className="flex flex-col items-center gap-2">{config.sidebarExtra}</div>}
       <span className="my-1 h-px w-10 bg-line" aria-hidden />
       <nav aria-label={app.name} className="flex flex-1 flex-col items-center gap-3">
@@ -151,10 +140,11 @@ function Badge({ n }: { n?: number }) {
 
 function MobileHeader({ config }: { config: ShellConfig }) {
   return (
-    <header className="sticky top-0 z-30 flex min-h-16 items-center gap-2 bg-paper/95 px-4 pt-[env(safe-area-inset-top)] backdrop-blur md:hidden">
-      <AppName id={config.app} className="flex-1 text-lg font-bold" />
-      {config.headerRight}
-      <AppSwitcherButton current={config.app} />
+    <header className="sticky top-0 z-30 bg-paper/95 px-4 pt-[env(safe-area-inset-top)] backdrop-blur md:hidden">
+      <div className="flex min-h-16 items-center gap-2">
+        <AppIconSwitch current={config.app} variant="bar" />
+        {config.headerRight}
+      </div>
     </header>
   );
 }
